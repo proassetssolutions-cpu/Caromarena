@@ -1,0 +1,252 @@
+// قواعد اللعبتين: إنشاء المباراة، تنفيذ الضربة، ثم الحكم على نتيجتها
+import { TABLES, ball, simulate } from './physics.js';
+
+export const rng = (seed) => () => { seed = (seed + 0x6d2b79f5) | 0; let x = Math.imul(seed ^ (seed >>> 15), 1 | seed); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
+export const tableOf = (m) => TABLES[m.game === 'carrom' ? 'carrom' : 'pool'];
+export const clone = (m) => ({ ...m, balls: m.balls.map((b) => ({ ...b })), score: [...m.score], groups: m.groups && [...m.groups] });
+export const team = (m, p = m.turn) => p % 2;
+
+const R = TABLES.pool.R;
+function rack(order, rows, rand) {
+  const out = [], d = R * 2 + 0.04, x0 = TABLES.pool.W / 4;
+  let k = 0;
+  rows.forEach((n, i) => { for (let j = 0; j < n; j++) out.push([order[k++], x0 + i * d * 0.866 + rand() * 0.02, (j - (n - 1) / 2) * d + rand() * 0.02]); });
+  return out;
+}
+const kindOf = (n) => (n === 8 ? 'eight' : n < 8 ? 'solid' : 'stripe');
+const poolBall = (n, x, y) => ball(n, n === 0 ? 'cue' : kindOf(n), x, y, R);
+const shuffle = (a, rand) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+function carromBalls(queen) {
+  const T = TABLES.carrom, d = T.R * 2 + 0.02, out = [];
+  const add = (kind, x, y) => out.push(ball(out.length + 1, kind, x, y, T.R, T.coinM));
+  if (queen) add('q', 0, 0);
+  const ring = (n, r, off, kinds) => { for (let i = 0; i < n; i++) { const a = off + (i / n) * Math.PI * 2; add(kinds(i), Math.cos(a) * r, Math.sin(a) * r); } };
+  ring(6, d, Math.PI / 6, (i) => (i % 2 ? 'b' : 'w'));
+  // الحلقة الخارجية: ستة على المحاور البعيدة وستة بينها
+  ring(12, d * 2, Math.PI / 6, (i) => (i % 2 ? 'b' : 'w'));
+  return out;
+}
+
+/* config: {game:'carrom'|'8ball'|'9ball', variant, players:[{name, ai}], seed} */
+export function newMatch({ game, variant = 'classic', players, seed = 1, level = null }) {
+  const rand = rng(seed);
+  const m = { game, variant, players, turn: 0, score: [0, 0], groups: null, over: null, shots: 0, hand: false, breaking: true, queen: null, msg: null, level, balls: [] };
+  if (variant === 'challenge') {
+    m.breaking = false; m.balls = levelBalls(level);
+    m.hand = false;
+  } else if (game === 'carrom') {
+    m.balls = carromBalls(variant === 'classic' || variant === 'freestyle');
+    if (variant === 'practice') m.balls = carromBalls(true);
+  } else if (game === '9ball') {
+    const rest = shuffle([2, 3, 4, 5, 6, 7, 8], rand);
+    m.balls = [poolBall(0, -TABLES.pool.W / 4, 0), ...rack([1, rest[0], rest[1], rest[2], 9, rest[3], rest[4], rest[5], rest[6]], [1, 2, 3, 2, 1], rand).map(([n, x, y]) => poolBall(n, x, y))];
+  } else {
+    const rest = shuffle([2, 3, 4, 5, 6, 7, 10, 11, 12, 13, 14, 15], rand);
+    const order = [1, 9, rest[0], rest[1], 8, rest[2], rest[3], rest[4], rest[5], rest[6], rest[7], rest[8], rest[9], rest[10], rest[11]];
+    m.balls = [poolBall(0, -TABLES.pool.W / 4, 0), ...rack(order, [1, 2, 3, 4, 5], rand).map(([n, x, y]) => poolBall(n, x, y))];
+  }
+  return m;
+}
+
+/* توزيعة مرحلة من بذرتها */
+export function levelBalls({ game, seed, n, type }) {
+  const rand = rng(seed * 7919 + 13), T = TABLES[game === 'carrom' ? 'carrom' : 'pool'], out = [];
+  const free = (x, y, r) => out.every((b) => Math.hypot(b.x - x, b.y - y) > b.r + r + 0.6) && T.pockets.every((p) => Math.hypot(p.x - x, p.y - y) > p.r + r + 3);
+  const spot = (w, h, r) => { for (let i = 0; i < 400; i++) { const x = (rand() - 0.5) * w, y = (rand() - 0.5) * h; if (free(x, y, r)) return [x, y]; } return [0, 0]; };
+  if (game === 'carrom') {
+    for (let i = 0; i < n; i++) { const [x, y] = spot(54, 42, T.R); const kind = i === 0 && type === 'queen' ? 'q' : i % 2 ? 'b' : 'w'; out.push(ball(i + 1, kind, x, y - 3, T.R, T.coinM)); }
+  } else {
+    const cue = spot(T.W * 0.7, T.H * 0.7, R); out.push(poolBall(0, ...cue));
+    for (let i = 1; i <= n; i++) out.push(poolBall(i, ...spot(T.W - 26, T.H - 26, R)));
+  }
+  return out;
+}
+
+export const onTable = (m) => m.balls.filter((b) => b.on && b.kind !== 'cue' && b.kind !== 's');
+/* الكرات المسموح ضربها أولاً */
+export function targets(m, t = team(m)) {
+  const on = onTable(m);
+  if (m.variant === 'challenge') return m.level.type === 'order' ? [on.reduce((a, b) => (a.id < b.id ? a : b), on[0])].filter(Boolean) : on;
+  if (m.variant === 'practice') return on;
+  if (m.game === 'carrom') {
+    if (m.variant === 'freestyle') return on;
+    const mine = on.filter((b) => b.kind === (t ? 'b' : 'w'));
+    if (m.variant === 'classic' && m.queen == null && on.some((b) => b.kind === 'q') && mine.length <= 7) return [...mine.length > 1 ? mine : [], ...on.filter((b) => b.kind === 'q')];
+    return mine;
+  }
+  if (m.game === '9ball') return on.length ? [on.reduce((a, b) => (a.id < b.id ? a : b))] : [];
+  if (!m.groups) return on.filter((b) => b.kind !== 'eight');
+  const mine = on.filter((b) => b.kind === m.groups[t]);
+  return mine.length ? mine : on.filter((b) => b.kind === 'eight');
+}
+
+/* موضع المضرب على خط اللاعب: side 0 أسفل، 1 أعلى، 2 يسار، 3 يمين */
+export function strikerSpot(side, t) {
+  const T = TABLES.carrom, u = t * T.baseX;
+  return side === 0 ? [u, T.baseY] : side === 1 ? [-u, -T.baseY] : side === 2 ? [-T.baseY, u] : [T.baseY, -u];
+}
+/* الأول أسفل، الثاني أعلى، ثم يسار ويمين في الزوجي */
+export const sideOf = (m, p = m.turn) => (m.players.length === 4 ? [0, 2, 1, 3][p] : p);
+export const spotFree = (m, x, y, r) => m.balls.every((b) => !b.on || b.kind === 's' || b.kind === 'cue' || Math.hypot(b.x - x, b.y - y) >= b.r + r);
+export function freeStriker(m, t) {
+  const side = sideOf(m);
+  for (let k = 0; k <= 40; k++) for (const s of [1, -1]) {
+    const u = Math.max(-1, Math.min(1, t + s * k * 0.05)), [x, y] = strikerSpot(side, u);
+    if (spotFree(m, x, y, TABLES.carrom.strikerR)) return u;
+  }
+  return t;
+}
+
+/* shot: {angle, power 0..1, spinX, spinY, t (موضع المضرب), cue:[x,y]} — يجهز السرعات */
+export function strike(m, shot, stats = {}) {
+  const T = tableOf(m), speed = T.max * (stats.power || 1) * Math.max(0.04, Math.min(1, shot.power));
+  const dx = Math.cos(shot.angle), dy = Math.sin(shot.angle);
+  let c;
+  if (m.game === 'carrom') {
+    const [x, y] = strikerSpot(sideOf(m), shot.t);
+    c = ball('s', 's', x, y, T.strikerR, T.strikerM);
+    m.balls.push(c);
+  } else {
+    c = m.balls[0];
+    if (m.hand && shot.cue) [c.x, c.y] = shot.cue;
+    c.on = true;
+    const k = (stats.spin || 1) * 1.25;
+    c.sx = dx * speed * (shot.spinY || 0) * k; c.sy = dy * speed * (shot.spinY || 0) * k;
+    c.z = speed * (shot.spinX || 0) * 0.6 * (stats.spin || 1);
+  }
+  c.vx = dx * speed; c.vy = dy * speed;
+  if (m.game === 'carrom') { c.sx = c.vx; c.sy = c.vy; }
+}
+
+function respot(m, b) {
+  const T = tableOf(m), step = b.r * 2.05;
+  const ox = m.game === 'carrom' ? 0 : T.W / 4;
+  for (let k = 0; k < 200; k++) {
+    const a = k * 2.39996, d = step * 0.55 * Math.sqrt(k), x = ox + Math.cos(a) * d, y = Math.sin(a) * d;
+    if (spotFree(m, x, y, b.r)) { b.x = x; b.y = y; b.on = true; return; }
+  }
+  b.x = ox; b.y = 0; b.on = true;
+}
+const M = (ar, en) => ({ ar, en });
+
+/* يحكم على أحداث الضربة ويعدّل المباراة. يعيد {foul, keep, potted, msg} */
+export function judge(m, ev) {
+  const byId = new Map(m.balls.map((b) => [b.id, b]));
+  const cueId = m.game === 'carrom' ? 's' : 0;
+  const potted = ev.filter((e) => e.t === 'pot' && e.a !== cueId).map((e) => byId.get(e.a));
+  const scratched = ev.some((e) => e.t === 'pot' && e.a === cueId);
+  const firstHit = ev.find((e) => e.t === 'hit' && (e.a === cueId || e.b === cueId));
+  const first = firstHit && byId.get(firstHit.a === cueId ? firstHit.b : firstHit.a);
+  const t = team(m), wasBreak = m.breaking;
+  m.shots++; m.breaking = false; m.hand = false;
+  if (m.game === 'carrom') m.balls = m.balls.filter((b) => b.kind !== 's');
+  // الأهداف كما كانت قبل الضربة
+  const before = clone(m); for (const p of potted) before.balls.find((b) => b.id === p.id).on = true;
+  const legal = targets(before, t).map((b) => b.id);
+  let foul = null, keep = false, msg = null;
+
+  if (m.variant === 'challenge') {
+    const cue = m.game !== 'carrom' && m.balls[0];
+    if (scratched) foul = M('سقطت الضاربة', 'Cue ball potted');
+    else if (m.level.type === 'order' && potted.length + (first ? 1 : 0) && first && !legal.includes(first.id)) foul = M('ابدأ بأصغر رقم', 'Hit the lowest number first');
+    let good = potted;
+    if (m.level.type === 'bank') {
+      const railed = new Set();
+      for (const e of ev) { if (e.t === 'rail') railed.add(e.a); if (e.t === 'pot' && e.a !== cueId && !railed.has(e.a)) { respot(m, byId.get(e.a)); good = good.filter((b) => b.id !== e.a); msg = M('يجب أن ترتد من الحافة أولاً', 'Must bounce off a cushion first'); } }
+    }
+    if (foul) { good.forEach((b) => respot(m, b)); good = []; m.shots++; }
+    if (cue && !cue.on) respot(m, cue);
+    if (!onTable(m).length) m.over = { winner: 0 };
+    else if (m.shots >= m.level.limit) m.over = { winner: 1 };
+    return { foul, keep: true, potted: good, msg: foul || msg };
+  }
+
+  if (m.variant === 'practice') {
+    if (scratched && m.game !== 'carrom') { respot(m, m.balls[0]); m.hand = true; }
+    if (!onTable(m).length) m.over = { winner: 0 };
+    return { foul: null, keep: true, potted, msg: null };
+  }
+
+  if (m.game === 'carrom') {
+    const mineKind = t ? 'b' : 'w';
+    if (scratched) foul = M('خطأ: سقط المضرب', 'Foul: striker pocketed');
+    const own = potted.filter((b) => (m.variant === 'freestyle' ? b.kind !== 'q' : b.kind === mineKind));
+    const queen = potted.find((b) => b.kind === 'q');
+    if (m.variant === 'freestyle') {
+      if (foul) { potted.forEach((b) => respot(m, b)); m.score[t] = Math.max(0, m.score[t] - 10); }
+      else potted.forEach((b) => (m.score[t] += b.kind === 'w' ? 20 : b.kind === 'b' ? 10 : 50));
+      keep = !foul && potted.length > 0;
+      if (!onTable(m).length) m.over = { winner: m.score[0] === m.score[1] ? t : m.score[0] > m.score[1] ? 0 : 1 };
+    } else {
+      keep = !foul && (own.length > 0 || !!queen);
+      // الملكة تحتاج تغطية بقرص من لونك
+      if (m.queen === 'w' + t) {
+        if (own.length && !foul) { m.queen = t; msg = M('غُطيت الملكة 👑', 'Queen covered 👑'); }
+        else { respot(m, m.balls.find((b) => b.kind === 'q')); m.queen = null; msg = M('لم تُغطَّ الملكة فعادت', 'Queen not covered, returned'); }
+      }
+      if (queen) {
+        if (foul) respot(m, queen);
+        else if (own.length) { m.queen = t; msg = M('غُطيت الملكة 👑', 'Queen covered 👑'); }
+        else { m.queen = 'w' + t; msg = M('غطِّ الملكة بقرصك التالي', 'Cover the queen'); }
+      }
+      if (foul) {
+        potted.filter((b) => b.kind === mineKind).forEach((b) => respot(m, b));
+        const gone = m.balls.find((b) => b.kind === mineKind && !b.on);
+        if (gone) respot(m, gone);
+      }
+      for (const who of [0, 1]) {
+        const k = who ? 'b' : 'w', left = m.balls.filter((b) => b.kind === k && b.on).length;
+        // لا يخرج آخر قرص والملكة على اللوح
+        if (!left && m.variant === 'classic' && typeof m.queen !== 'number' && !(m.queen === 'w' + who)) {
+          const last = potted.find((b) => b.kind === k);
+          if (last) { respot(m, last); msg = M('لا تُنهِ قبل الملكة', 'Cover the queen before finishing'); keep = false; }
+        } else if (!left && typeof m.queen === 'string' && m.queen === 'w' + who) { keep = true; continue; }
+        else if (!left && !m.over) {
+          const other = m.balls.filter((b) => b.kind === (who ? 'w' : 'b') && b.on).length;
+          m.over = { winner: who, points: other + (m.queen === who ? 3 : 0) };
+        }
+      }
+      m.score = [m.balls.filter((b) => b.kind === 'w' && !b.on).length, m.balls.filter((b) => b.kind === 'b' && !b.on).length];
+    }
+  } else {
+    const cue = m.balls[0];
+    if (scratched) foul = M('خطأ: سقطت الكرة البيضاء', 'Foul: scratch');
+    else if (!first) foul = M('خطأ: لم تلمس أي كرة', 'Foul: no ball hit');
+    else if (!legal.includes(first.id)) foul = M('خطأ: ضربت كرة ليست لك أولاً', 'Foul: wrong ball first');
+    else if (!potted.length) {
+      const i = ev.indexOf(firstHit);
+      if (!ev.slice(i).some((e) => e.t === 'rail')) foul = M('خطأ: لم تصل أي كرة إلى الحافة', 'Foul: no cushion after contact');
+    }
+    if (m.game === '9ball') {
+      const nine = potted.find((b) => b.id === 9);
+      if (nine && !foul) m.over = { winner: t };
+      else if (nine) respot(m, nine);
+      keep = !foul && potted.length > 0;
+      m.score[t] += foul ? 0 : potted.length;
+    } else {
+      const eight = potted.find((b) => b.kind === 'eight');
+      const mine = m.groups ? potted.filter((b) => b.kind === m.groups[t]) : potted.filter((b) => b.kind !== 'eight');
+      if (eight && wasBreak) respot(m, eight);
+      else if (eight) m.over = { winner: !foul && legal.includes(eight.id) ? t : 1 - t };
+      if (!m.groups && !foul && !wasBreak && mine.length) {
+        const k = mine[0].kind, o = k === 'solid' ? 'stripe' : 'solid';
+        m.groups = t ? [o, k] : [k, o];
+        msg = M(k === 'solid' ? 'لك الكرات المصمتة' : 'لك الكرات المخططة', k === 'solid' ? 'You have solids' : 'You have stripes');
+      }
+      keep = !foul && (wasBreak ? potted.length > 0 : m.groups ? potted.some((b) => b.kind === m.groups[t]) : mine.length > 0);
+      if (m.groups) m.score = [0, 1].map((i) => m.balls.filter((b) => b.kind === m.groups[i] && !b.on).length);
+    }
+    if (!cue.on) respot(m, cue);
+    if (foul) { m.hand = true; keep = false; }
+  }
+  if (!m.over && !keep) m.turn = (m.turn + 1) % m.players.length;
+  return { foul, keep, potted, msg: foul || msg };
+}
+
+/* ضربة كاملة فورية (للذكاء الاصطناعي والاختبارات) */
+export function play(m, shot, stats) {
+  strike(m, shot, stats);
+  const ev = simulate(m.balls, tableOf(m));
+  return { ev, ...judge(m, ev) };
+}
