@@ -41,6 +41,8 @@ public class MainActivity extends Activity {
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setAllowFileAccess(false);
         s.setTextZoom(100);
+        // يسمح بـ ws:// لتجربة خادم على الشبكة المحلية؛ الخادم المنشور يجب أن يستخدم wss://
+        s.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
         web.setWebViewClient(new WebViewClient() {
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest req) {

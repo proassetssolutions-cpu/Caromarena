@@ -1,0 +1,1 @@
+{"name":"ucb-server","version":"0.1.0","type":"module","scripts":{"start":"node index.js","test":"node tests/online.test.mjs","load":"node tests/load.mjs"},"dependencies":{"better-sqlite3":"^12.11.1","ws":"^8.23.4"}}

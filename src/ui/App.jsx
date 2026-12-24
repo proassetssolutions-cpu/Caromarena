@@ -9,6 +9,8 @@ import { newMatch, play } from '../engine/rules.js';
 import levels from '../engine/levels.json';
 import { L, setLang, num } from '../i18n.js';
 import { unlock, setVolume, sfx } from '../audio.js';
+import Online, { GAMES, errorText } from './Online.jsx';
+import { net, serverUrl } from '../net.js';
 
 const AI_NAMES = { easy: ['كريم', 2], medium: ['أحمد', 2], hard: ['سارة', 3], expert: ['نور', 3] };
 const GAME_AR = { carrom: ['الكيرم', 'Carrom'], '8ball': ['8 كرات', '\u200E8 Ball'], '9ball': ['9 كرات', '\u200E9 Ball'] };
@@ -41,6 +43,24 @@ export default function App() {
     fit(); addEventListener('resize', fit);
     const tap = () => unlock(); addEventListener('pointerdown', tap);
     return () => { removeEventListener('resize', fit); removeEventListener('pointerdown', tap); };
+  }, []);
+  /* الأونلاين: يبقى الاتصال مفتوحاً ما دام للاعب حساب على الخادم */
+  const server = serverUrl(s.settings.server);
+  const [invite, setInvite] = useState(null);
+  useEffect(() => { net.connect(server); }, [server]);
+  useEffect(() => {
+    const off = [
+      net.on('match', (e) => {
+        setInvite(null); setSettings(false);
+        setScreen({ name: 'online' });
+        setMatch((old) => (old?.online?.id === e.id && !old.done ? old : {
+          key: 'net' + e.id, kind: 'online', game: e.game, variant: 'classic', seed: 1, online: e,
+          players: e.players.map((p) => ({ name: p.name, avatar: p.avatar, level: null })),
+        }));
+      }),
+      net.on('invite', (e) => setInvite(e)),
+    ];
+    return () => off.forEach((f) => f());
   }, []);
   window.__back = () => {
     if (settings) { setSettings(false); return true; }
@@ -116,6 +136,7 @@ export default function App() {
   function exit(restart) {
     const cfg = match;
     if (restart) return setMatch({ ...cfg, key: Date.now() });
+    if (cfg.kind === 'online' && !cfg.done) net.request('resign').catch(() => {});
     if (cfg.kind === 'cup' && !cfg.done) {
       const n = S.load(), st = n.cups[cfg.cup.id];
       if (st?.round === cfg.round) set({ ...n, losses: n.losses + 1, cups: { ...n.cups, [cfg.cup.id]: { ...st, round: null } } });
@@ -123,10 +144,12 @@ export default function App() {
     setMatch(null);
   }
 
+  useEffect(() => net.on('end', (e) => setMatch((m) => { if (m?.online?.id === e.id) m.done = true; return m; })), []);
   const fx = S.effects(S.gear(s, match?.game === 'carrom' ? 'striker' : 'cue'));
   let body;
   const props = { s, go, set };
-  if (match) body = <Game key={match.key} cfg={match} look={lookFor(match.arena)} fx={fx} quality={s.settings.quality} winGlyphs={C.byId(C.WINFX, s.use.winfx).glyph} onExit={exit} onSfxSettings={() => setSettings(true)} onEnd={(res) => { match.done = true; return finish(match, res); }} />;
+  if (match) body = <Game key={match.key} cfg={match} look={lookFor(match.arena)} fx={match.online ? { power: 1, aim: 60, spin: 1, accuracy: 9, control: 8 } : fx} quality={s.settings.quality} winGlyphs={C.byId(C.WINFX, s.use.winfx).glyph} onExit={exit} onSfxSettings={() => setSettings(true)} onEnd={(res) => { match.done = true; return finish(match, res); }} />;
+  else if (screen.name === 'online' && server) body = <Online {...props} />;
   else if (screen.name === 'select' || screen.name === 'offline') body = <Select {...props} offline={screen.name === 'offline'} />;
   else if (screen.name === 'setup') body = <Setup key={screen.game + screen.opponent} {...props} game={screen.game} opponent={screen.opponent} onStart={startSetup} />;
   else if (screen.name === 'career') body = <Career {...props} onStart={startLevel} />;
@@ -134,11 +157,18 @@ export default function App() {
   else if (screen.name === 'shop') body = <Shop {...props} />;
   else if (screen.name === 'rewards') body = <Rewards {...props} />;
   else if (screen.name === 'profile') body = <Profile {...props} />;
-  else body = <Home s={s} go={(n, e) => (n === 'settings' ? setSettings(true) : go(n, e))} />;
+  else body = <Home s={s} online={!!server} go={(n, e) => (n === 'settings' ? setSettings(true) : go(n, e))} />;
   return (
     <div className="viewport">
       <div className="app" dir={s.settings.lang === 'ar' ? 'rtl' : 'ltr'} style={{ width: box.w, height: box.h, transform: `scale(${box.k})` }}>
         {body}
+        {invite && !match && (
+          <div className="invite" role="alertdialog">
+            <b>{invite.from.name}</b><span>{L('يدعوك إلى', 'invites you to')} {GAMES().find((g) => g[0] === invite.game)?.[1]}</span>
+            <button className="btn gold" onClick={() => { net.request('room.join', { code: invite.code }).catch((e) => setInvite({ ...invite, from: { name: errorText(e.message) } })); }}>{L('قبول', 'Accept')}</button>
+            <button className="btn" onClick={() => setInvite(null)}>{L('رفض', 'Decline')}</button>
+          </div>
+        )}
         {settings && <SettingsPanel s={s} set={set} onClose={() => setSettings(false)} />}
       </div>
       <div className="rotate"><span>📱↻</span>{L('أدر هاتفك إلى الوضع الأفقي', 'Rotate your phone to landscape')}</div>

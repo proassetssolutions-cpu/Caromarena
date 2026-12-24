@@ -8,6 +8,8 @@ import { sfx } from '../audio.js';
 import { L, tx } from '../i18n.js';
 import { Icon } from './icons.jsx';
 import { AV } from './art.js';
+import { net } from '../net.js';
+import { PRESET, errorText } from './Online.jsx';
 
 export const GAME_NAMES = { carrom: ['الكيرم', 'Carrom'], '8ball': ['بلياردو ٨ كرات', '8 Ball Pool'], '9ball': ['بلياردو ٩ كرات', '9 Ball Pool'] };
 const COLORS = ['', '#f2b611', '#1554b8', '#d42222', '#5b2a86', '#ef6a10', '#10813f', '#8a1c22', '#141214'];
@@ -43,15 +45,18 @@ export default function Game({ cfg, look, fx, spinFx, quality, winGlyphs, onExit
   const [, setTick] = useState(0), [phase, setPhase] = useState('aim'), [banner, setBanner] = useState(null), [paused, setPaused] = useState(false), [result, setResult] = useState(null);
   const [power, setPower] = useState(0), [spin, setSpin] = useState([0, 0]), [striker, setStriker] = useState(0), [cam, setCam] = useState('angle'), [canReplay, setCanReplay] = useState(false);
   const G = useRef(null);
+  const online = cfg.online;
+  const [talk, setTalk] = useState(false), [away, setAway] = useState(false), [link, setLink] = useState(true), [, setNow] = useState(0), [again, setAgain] = useState('');
   if (!G.current) {
     const m = newMatch({ game: cfg.game, variant: cfg.variant, players: cfg.players, seed: cfg.seed, level: cfg.level });
-    G.current = { m, phase: 'aim', angle: m.game === 'carrom' ? -Math.PI / 2 : 0, power: 0, spin: [0, 0], t: 0, cue: null, pots: 0, sim: null, ai: null, acc: 0, wait: 0, paused: false, last: null, drag: null, cam: 'angle', pull: 0 };
+    if (online) Object.assign(m, clone(online.state), { players: m.players });
+    G.current = { seat: online?.seat, n: online?.n || 0, queue: [], ended: null, deadline: online ? Date.now() + online.left : 0, m, phase: 'aim', angle: m.game === 'carrom' ? -Math.PI / 2 : 0, power: 0, spin: [0, 0], t: 0, cue: null, pots: 0, sim: null, ai: null, acc: 0, wait: 0, paused: false, last: null, drag: null, cam: 'angle', pull: 0 };
   }
   const redraw = () => setTick((v) => v + 1);
   const go = (p) => { G.current.phase = p; setPhase(p); };
   const say = (text, ms = 1800) => { setBanner(text); clearTimeout(G.current.bt); G.current.bt = setTimeout(() => setBanner(null), ms); };
   const current = () => G.current.m.players[G.current.m.turn];
-  const humanTurn = () => !current().ai;
+  const humanTurn = () => !current().ai && (!online || G.current.m.turn === G.current.seat);
 
   /* تجهيز الدور الجديد */
   function begin() {
@@ -64,14 +69,15 @@ export default function Game({ cfg, look, fx, spinFx, quality, winGlyphs, onExit
       const c = m.balls[0], goal = targets(m).sort((a, b) => Math.hypot(a.x - c.x, a.y - c.y) - Math.hypot(b.x - c.x, b.y - c.y))[0];
       if (goal) g.angle = Math.atan2(goal.y - c.y, goal.x - c.x);
     }
-    if (current().ai) { go('think'); g.ai = think(m, current().ai, Date.now() % 100000); g.wait = 0.5; }
+    if (online && m.turn !== g.seat) go('wait');
+    else if (current().ai) { go('think'); g.ai = think(m, current().ai, Date.now() % 100000); g.wait = 0.5; }
     else { go('aim'); if (m.hand) say(L('الكرة في يدك: اسحب البيضاء إلى أي مكان', 'Ball in hand: drag the cue ball anywhere'), 3200); }
     redraw();
   }
 
   function shoot(shot, replay) {
     const g = G.current, m = replay ? replay.m : g.m;
-    const human = !m.players[m.turn].ai;
+    const human = !online && !m.players[m.turn].ai;
     if (!replay) { g.last = { m: clone(m), shot: { ...shot }, human }; setCanReplay(false); }
     strike(m, shot, human ? fx : undefined);
     g.sim = { m, ev: [], seen: 0, replay: !!replay, time: 0, trace: 0 };
@@ -83,6 +89,7 @@ export default function Game({ cfg, look, fx, spinFx, quality, winGlyphs, onExit
     const g = G.current, { m, ev, replay } = g.sim;
     for (const b of m.balls) b.vx = b.vy = b.sx = b.sy = b.z = 0;
     g.sim = null;
+    if (online) return settleOnline(ev);
     if (replay) { g.cam = cam; go(g.back); return redraw(); }
     const human = !m.players[m.turn].ai, shooter = m.turn;
     const r = judge(m, ev);
@@ -93,6 +100,57 @@ export default function Game({ cfg, look, fx, spinFx, quality, winGlyphs, onExit
     else if (m.turn !== shooter && m.players.filter((p) => !p.ai).length > 1) say(L(`دور ${m.players[m.turn].name}`, `${m.players[m.turn].name}'s turn`));
     begin();
   }
+
+  /* ---- أونلاين: الخادم هو الحكم؛ هنا نعرض ضربته ثم نعتمد حالته ---- */
+  const adopt = (state) => { const g = G.current; g.m = { ...clone(state), players: g.m.players }; };
+  function settleOnline(ev) {
+    const g = G.current, item = g.current; g.current = null;
+    if (item.by === g.seat) g.pots += ev.filter((e) => e.t === 'pot' && e.a !== 0 && e.a !== 's').length;
+    adopt(item.state); g.n = item.n;
+    if (item.msg) { say(tx(item.msg), 2200); if (item.foul) sfx('error'); }
+    next();
+  }
+  function next() {
+    const g = G.current;
+    const item = g.queue.shift();
+    if (item) {
+      g.current = item;
+      g.angle = item.shot.angle;
+      if (g.m.game === 'carrom') g.t = item.shot.t;
+      return shoot(item.shot, null);
+    }
+    if (g.ended) return finishOnline(g.ended);
+    if (g.m.over) return go('sent');
+    begin();
+  }
+  function finishOnline(e) {
+    const g = G.current;
+    if (g.phase === 'over') return;
+    go('over');
+    const won = e.winner === g.seat, voided = e.winner == null;
+    sfx(won ? 'win' : 'lose');
+    const why = { resign: L('انسحاب', 'Resignation'), disconnect: L('انقطاع الاتصال', 'Disconnected'), timeout: L('انتهاء الوقت', 'Timed out'), server_restart: L('خلل في الخادم', 'Server fault') }[e.reason];
+    const lines = [why, voided ? L('أُلغيت المباراة دون أي تغيير', 'Match voided, nothing changed') : e.rated ? L(`تصنيفك: ${e.rating} (${e.delta > 0 ? '+' : ''}${e.delta})`, `Rating: ${e.rating} (${e.delta > 0 ? '+' : ''}${e.delta})`) : L('مباراة ودية', 'Unranked match')].filter(Boolean);
+    setResult({ won, voided, online: true, winner: e.winner, shots: e.n, pots: g.pots, lines });
+  }
+  useEffect(() => {
+    if (!online) return;
+    const g = G.current, idle = () => g.phase !== 'moving' && !g.current;
+    const mine = (e) => e.id === online.id;
+    const off = [
+      net.on('shot', (e) => { if (!mine(e)) return; g.queue.push(e); g.deadline = Date.now() + e.left; if (idle()) next(); }),
+      net.on('turn', (e) => { if (!mine(e)) return; g.n = e.n; g.deadline = Date.now() + e.left; g.drag = null; adopt(e.state); say(L('انتهى الوقت، انتقل الدور', 'Time up, turn passed')); if (idle()) begin(); }),
+      net.on('end', (e) => { if (!mine(e)) return; g.ended = e; if (idle() && !g.queue.length) finishOnline(e); }),
+      // العودة بعد الانقطاع: نعتمد حالة الخادم
+      net.on('match', (e) => { if (!mine(e)) return; g.sim = null; g.current = null; g.queue = []; g.n = e.n; g.deadline = Date.now() + e.left; adopt(e.state); setAway(e.away[1 - e.seat]); begin(); }),
+      net.on('peer', (e) => setAway(e.away)),
+      net.on('chat', (e) => say(`💬 ${PRESET()[e.msg]}`, 2500)),
+      net.on('rematch', () => setAgain(L('خصمك يريد إعادة المباراة', 'Opponent wants a rematch'))),
+      net.on('status', (v) => setLink(v === 'open')),
+    ];
+    const clock = setInterval(() => setNow(Date.now()), 500);
+    return () => { off.forEach((f) => f()); clearInterval(clock); };
+  }, []);
 
   function finish() {
     const g = G.current, m = g.m;
@@ -161,7 +219,7 @@ export default function Game({ cfg, look, fx, spinFx, quality, winGlyphs, onExit
       }
       // في اللعب على الجهاز نفسه يدور لوح الكيرم ليواجه صاحب الدور
       const humans = s.players.filter((p) => !p.ai).length;
-      const yaw = s.game === 'carrom' && humans > 1 ? [0, Math.PI, -Math.PI / 2, Math.PI / 2][sideOf(s)] : 0;
+      const yaw = s.game !== 'carrom' ? 0 : online ? (g.seat ? Math.PI : 0) : humans > 1 ? [0, Math.PI, -Math.PI / 2, Math.PI / 2][sideOf(s)] : 0;
       v.setCamera(g.sim?.replay ? 'follow' : g.cam, yaw);
       v.moveCamera(dt, from, g.angle);
       v.render();
@@ -169,11 +227,11 @@ export default function Game({ cfg, look, fx, spinFx, quality, winGlyphs, onExit
     begin();
     raf = requestAnimationFrame(loop);
     if (import.meta.env.VITE_E2E) window.__game = { get g() { return G.current; }, view: v, shoot: (s) => shoot(s), end: (winner) => { G.current.m.over = { winner }; finish(); } };
-    const hidden = () => { if (document.hidden && G.current.phase !== 'over') { G.current.paused = true; setPaused(true); } };
+    const hidden = () => { if (!online && document.hidden && G.current.phase !== 'over') { G.current.paused = true; setPaused(true); } };
     document.addEventListener('visibilitychange', hidden);
     return () => { cancelAnimationFrame(raf); ro.disconnect(); document.removeEventListener('visibilitychange', hidden); v.dispose(); };
   }, []);
-  useEffect(() => { G.current.paused = paused; }, [paused]);
+  useEffect(() => { G.current.paused = paused && !online; }, [paused]); // مباراة الأونلاين لا تتوقف
 
   /* اللمس على الطاولة */
   const down = (e) => {
@@ -195,7 +253,7 @@ export default function Game({ cfg, look, fx, spinFx, quality, winGlyphs, onExit
     if (g.drag.kind === 'aim') aimAt(p);
     else if (g.drag.kind === 'ball') {
       const T = tableOf(m), x = Math.max(-T.W / 2 + T.R, Math.min(T.W / 2 - T.R, p[0])), y = Math.max(-T.H / 2 + T.R, Math.min(T.H / 2 - T.R, p[1]));
-      if (spotFree(m, x, y, T.R) && T.pockets.every((q) => Math.hypot(q.x - x, q.y - y) > q.r + 1)) { m.balls[0].x = x; m.balls[0].y = y; }
+      if (spotFree(m, x, y, T.R) && T.pockets.every((q) => Math.hypot(q.x - x, q.y - y) > q.r + 1)) { m.balls[0].x = x; m.balls[0].y = y; g.cue = true; }
     } else {
       // سحب للخلف ثم إفلات (كالمقلاع)
       const s = strikerSpot(sideOf(m), g.t);
@@ -215,7 +273,11 @@ export default function Game({ cfg, look, fx, spinFx, quality, winGlyphs, onExit
     const g = G.current;
     if (g.phase !== 'aim' || g.power < 0.05) { g.power = 0; return setPower(0); }
     if (g.m.game === 'carrom') { const [x, y] = strikerSpot(sideOf(g.m), g.t); if (!spotFree(g.m, x, y, tableOf(g.m).strikerR)) { g.power = 0; setPower(0); sfx('error'); return say(L('المضرب فوق قرص، حرّكه', 'Striker overlaps a coin, move it')); } }
-    shoot({ angle: g.angle, power: g.power, spinX: g.spin[0], spinY: g.spin[1], t: g.t });
+    const shot = { angle: g.angle, power: g.power, spinX: g.spin[0], spinY: g.spin[1], t: g.t };
+    if (!online) return shoot(shot);
+    if (g.m.hand && g.cue) shot.cue = [g.m.balls[0].x, g.m.balls[0].y];
+    go('sent'); setPower(0); g.power = 0;
+    net.request('shot', { match: online.id, n: g.n, shot }).catch((e) => { say(errorText(e.message)); if (!g.ended) begin(); });
   }
   const powerDrag = (e) => {
     const g = G.current;
@@ -246,6 +308,7 @@ export default function Game({ cfg, look, fx, spinFx, quality, winGlyphs, onExit
   const hud = m.variant === 'challenge';
   const goal = hud && { clear: L('أدخل كل القطع', 'Pot everything'), order: L('اضرب الأصغر أولاً', 'Lowest number first'), bank: L('ارتداد من الحافة ثم الجيب', 'Off a cushion, then pocket'), queen: L('أدخل الملكة وكل القطع', 'Queen and all coins') }[m.level.type];
   const canAct = phase === 'aim' && !paused && humanTurn();
+  const left = online ? Math.max(0, Math.ceil((G.current.deadline - Date.now()) / 1000)) : 0;
   return (
     <div className="game" style={{ background: `radial-gradient(120% 100% at 50% 40%, ${look.arena.a}, ${look.arena.b} 75%)` }}>
       <div className="stage3d" ref={wrap} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => { G.current.drag = null; }}><canvas ref={canvas} /></div>
@@ -254,7 +317,7 @@ export default function Game({ cfg, look, fx, spinFx, quality, winGlyphs, onExit
           : <PlayerCard m={m} i={0} info={m.players[0]} side="left" active={team(m) === 0} />}
         <div className="center-info">
           {hud ? <><b>{Math.max(0, m.level.limit - m.shots)}</b><small>{L('ضربات باقية', 'shots left')}</small></>
-            : <><small>{L(...GAME_NAMES[cfg.game])}</small><b className="turn">{phase === 'think' ? L('يفكر…', 'Thinking…') : me.name}</b></>}
+            : <><small>{L(...GAME_NAMES[cfg.game])}</small><b className="turn">{phase === 'think' ? L('يفكر…', 'Thinking…') : online && G.current.seat === m.turn ? L('دورك', 'Your turn') : me.name}{online && phase !== 'over' && <span className="clock"> · {left}</span>}</b></>}
         </div>
         {hud ? <div className="goalbox right"><b>{onTable(m).length}</b><small>{L('قطع باقية', 'left')}</small></div>
           : m.players.length > 1 && m.variant !== 'practice' ? <PlayerCard m={m} i={1} info={m.players[1]} side="right" active={team(m) === 1} /> : <div className="pcard ghost" />}
@@ -262,9 +325,12 @@ export default function Game({ cfg, look, fx, spinFx, quality, winGlyphs, onExit
       <button className="iconbtn pause" aria-label={L('إيقاف مؤقت', 'Pause')} onClick={() => setPaused(true)}><Icon n="pause" /></button>
       <div className="tools">
         <button className="iconbtn" aria-label={L('الكاميرا', 'Camera')} onClick={nextCam}><Icon n="camera" /></button>
-        {canReplay && <button className="iconbtn" aria-label={L('إعادة العرض', 'Replay')} onClick={replay}><Icon n="replay" /></button>}
+        {canReplay && !online && <button className="iconbtn" aria-label={L('إعادة العرض', 'Replay')} onClick={replay}><Icon n="replay" /></button>}
       </div>
       {banner && <div className="banner" role="status">{banner}</div>}
+      {online && !result && (away || !link) && <div className="netnote">{link ? L('انقطع خصمك… ننتظر عودته', 'Opponent disconnected… waiting') : L('انقطع اتصالك… نعيد المحاولة', 'Connection lost… reconnecting')}</div>}
+      {online && !result && <button className="iconbtn" style={{ position: 'absolute', top: 92, right: 16, zIndex: 4 }} aria-label={L('رسائل', 'Messages')} onClick={() => setTalk(!talk)}>💬</button>}
+      {talk && <div className="presets">{PRESET().map((t, i) => <button key={i} className="btn" onClick={() => { setTalk(false); net.request('chat', { msg: i }).catch(() => {}); say(`💬 ${t}`, 1500); }}>{t}</button>)}</div>}
       {canAct && (
         <>
           <div className="power" dir="ltr">
@@ -296,22 +362,27 @@ export default function Game({ cfg, look, fx, spinFx, quality, winGlyphs, onExit
         <div className="overlay"><div className="panel small">
           <h2 className="ribbon">{L('إيقاف مؤقت', 'Paused')}</h2>
           <button className="btn gold" onClick={() => setPaused(false)}>{L('متابعة', 'Resume')}</button>
-          {!cfg.cup && <button className="btn" onClick={restart}>{L('إعادة المباراة', 'Restart')}</button>}
+          {!cfg.cup && !online && <button className="btn" onClick={restart}>{L('إعادة المباراة', 'Restart')}</button>}
           <button className="btn" onClick={onSfxSettings}>{L('الصوت والإعدادات', 'Sound & settings')}</button>
           <p className="hint">{m.game === 'carrom' ? L('اختر موضع المضرب من الشريط، ثم اسحب للخلف وأفلت.', 'Pick the striker spot, then pull back and release.') : L('المس الطاولة للتصويب، ثم اسحب شريط القوة للأسفل وأفلت. انقر دائرة الدوران مرتين لتصفيرها.', 'Touch the table to aim, drag the power bar down and release. Double-tap the spin ball to reset.')}</p>
-          <button className="btn red" onClick={() => onExit(false)}>{cfg.cup ? L('انسحاب (خسارة)', 'Forfeit') : L('خروج', 'Exit')}</button>
+          <button className="btn red" onClick={() => onExit(false)}>{cfg.cup || (online && !result) ? L('انسحاب (خسارة)', 'Forfeit') : L('خروج', 'Exit')}</button>
         </div></div>
       )}
       {result && (
         <div className="overlay">
-          {(result.won || result.local) && <div className="confetti">{Array.from({ length: 46 }, (_, i) => <span key={i} style={{ left: (i * 37) % 100 + '%', animationDelay: (i % 12) * 0.17 + 's', color: ['#ffd05a', '#ff6a8a', '#6fd8ff', '#7dff9a', '#c99bff'][i % 5] }}>{winGlyphs[i % winGlyphs.length]}</span>)}</div>}
+          {(result.won || result.local) && !result.voided && <div className="confetti">{Array.from({ length: 46 }, (_, i) => <span key={i} style={{ left: (i * 37) % 100 + '%', animationDelay: (i % 12) * 0.17 + 's', color: ['#ffd05a', '#ff6a8a', '#6fd8ff', '#7dff9a', '#c99bff'][i % 5] }}>{winGlyphs[i % winGlyphs.length]}</span>)}</div>}
           <div className="panel small result">
-            <h2 className="ribbon">{result.local ? L(`فاز ${m.players[result.winner].name}`, `${m.players[result.winner].name} wins`) : result.won ? L('🏆 فوز رائع!', '🏆 You win!') : L('حظاً أوفر', 'Try again')}</h2>
+            <h2 className="ribbon">{result.local ? L(`فاز ${m.players[result.winner].name}`, `${m.players[result.winner].name} wins`) : result.voided ? L('أُلغيت المباراة', 'Match voided') : result.won ? L('🏆 فوز رائع!', '🏆 You win!') : L('حظاً أوفر', 'Try again')}</h2>
             {result.stars && <div className="stars">{[1, 2, 3].map((s) => <span key={s} className={s <= result.stars ? 'on' : ''}>★</span>)}</div>}
             <p>{L('الضربات', 'Shots')}: <b>{result.shots}</b> · {L('أدخلت', 'Potted')}: <b>{result.pots}</b></p>
             {result.lines?.map((x, i) => <p key={i} className="prize">{x}</p>)}
             {result.next && <button className="btn gold" onClick={result.next}>{result.nextLabel}</button>}
-            {!cfg.cup && <button className="btn" onClick={restart}>{L('العب مجدداً', 'Play again')}</button>}
+            {!cfg.cup && !online && <button className="btn" onClick={restart}>{L('العب مجدداً', 'Play again')}</button>}
+            {online && <>
+              <button className="btn gold" onClick={() => net.request('rematch', { match: online.id }).then(() => setAgain(L('بانتظار موافقة خصمك…', 'Waiting for opponent…'))).catch((e) => setAgain(errorText(e.message)))}>{L('إعادة (ودية)', 'Rematch (unranked)')}</button>
+              {again && <p className="hint">{again}</p>}
+              <button className="btn" onClick={() => { net.request('report', { id: online.players[1 - online.seat].id, reason: 'abuse', match: online.id }).then(() => setAgain(L('وصل البلاغ', 'Report sent'))).catch((e) => setAgain(errorText(e.message))); }}>{L('إبلاغ عن الخصم', 'Report opponent')}</button>
+            </>}
             <button className="btn" onClick={() => onExit(false)}>{L('متابعة', 'Continue')}</button>
           </div>
         </div>

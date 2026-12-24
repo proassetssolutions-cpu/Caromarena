@@ -10,9 +10,10 @@ import levels from '../engine/levels.json';
 
 const AI = () => ({ easy: L('سهل', 'Easy'), medium: L('متوسط', 'Medium'), hard: L('صعب', 'Hard'), expert: L('خبير', 'Expert') });
 
-export function Home({ s, go }) {
+export function Home({ s, go, online }) {
   const gift = s.login.day !== today();
   const tiles = [['career', 'map', 'المراحل', 'Career'], ['offline', 'pad', 'دون إنترنت', 'Offline'], ['cups', 'cup', 'البطولات', 'Tournaments'], ['shop', 'cart', 'المتجر', 'Shop'], ['rewards', 'gift', 'المكافآت', 'Rewards'], ['profile', 'user', 'الملف الشخصي', 'Profile'], ['settings', 'gear', 'الإعدادات', 'Settings']];
+  if (online) tiles.splice(1, 0, ['online', 'globe', 'أونلاين', 'Online']);
   return (
     <main className="home" style={{ backgroundImage: `url(${hero})` }}>
       <div className="top" dir="ltr">
@@ -28,7 +29,7 @@ export function Home({ s, go }) {
           <button className="btn" onClick={() => go('setup', { game: '9ball' })}>{'\u200E9 Ball Pool'}</button>
         </div>
       </div>
-      <nav>{tiles.map(([id, icon, ar, en]) => <button key={id} onClick={() => go(id)}><Icon n={icon} s={38} /><b>{L(ar, en)}</b><small>{L(en, ar)}</small>{id === 'rewards' && gift && <em>!</em>}</button>)}</nav>
+      <nav className={online ? 'eight' : ''}>{tiles.map(([id, icon, ar, en]) => <button key={id} onClick={() => go(id)}><Icon n={icon} s={38} /><b>{L(ar, en)}</b><small>{L(en, ar)}</small>{id === 'rewards' && gift && <em>!</em>}</button>)}</nav>
     </main>
   );
 }

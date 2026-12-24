@@ -242,3 +242,32 @@ h1, h2, h3, p { margin: 0; }
 @keyframes fall { to { transform: translateY(820px) rotate(420deg); } }
 .screen, .home { animation: fadein .25s; }
 @keyframes fadein { from { opacity: 0; } }
+.net { display: flex; flex-direction: column; align-items: center; margin: 0 auto; padding: 18px 26px; min-width: 520px; }
+.net > * { margin: 6px 0; }
+.net.wide { width: 900px; min-height: 0; flex: 1; }
+.net-cols { display: flex; justify-content: center; align-items: stretch; }
+.net-cols > .net { margin: 0 12px; min-width: 500px; }
+.net .row { display: flex; align-items: center; justify-content: center; }
+.net .row > * { margin: 0 6px; }
+.net input { width: 260px; height: 48px; border-radius: 12px; border: 2px solid #5b4a9e; background: #120a32; color: #fff5df; font: inherit; font-size: 20px; text-align: center; }
+.net .list { width: 100%; flex: 1; min-height: 0; overflow-y: auto; }
+.net .frow { display: flex; align-items: center; padding: 6px 10px; border-bottom: 1px solid #3a2d70; }
+.net .frow > * { margin: 0 8px; }
+.net .frow img { width: 44px; height: 44px; border-radius: 10px; }
+.net .frow small { flex: 1; color: #b9aee4; }
+.net .frow.mine { background: rgba(255, 215, 106, .12); }
+.net .token { font-family: monospace; font-size: 20px; user-select: all; -webkit-user-select: all; word-break: break-all; }
+.code { font-size: 44px; letter-spacing: 8px; color: #ffd76a; font-weight: 800; margin: 4px 0; }
+.err { color: #ff9aa8; text-align: center; margin: 4px 0; }
+.screen.online .tabs { flex: none; }
+.home nav.eight button { width: 142px; margin: 0 6px; }
+.netbar { position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; z-index: 4; }
+.netbar > * { margin: 0 5px; }
+.netbar .btn { padding: 4px 14px; }
+.presets { position: absolute; bottom: 70px; left: 50%; transform: translateX(-50%); display: flex; flex-wrap: wrap; justify-content: center; width: 640px; z-index: 5; }
+.presets .btn { margin: 4px; }
+.netnote { position: absolute; top: 92px; left: 50%; transform: translateX(-50%); background: rgba(120, 20, 40, .92); border-radius: 10px; padding: 4px 16px; z-index: 5; white-space: nowrap; }
+.clock { font-variant-numeric: tabular-nums; }
+.invite { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); z-index: 30; display: flex; align-items: center; background: #24165a; border: 2px solid #ffd76a; border-radius: 16px; padding: 8px 16px; }
+.invite > * { margin: 0 8px; }
+.slider input.server { width: 210px; height: 36px; border-radius: 10px; border: 2px solid #5b4a9e; background: #120a32; color: #fff5df; text-align: center; }
