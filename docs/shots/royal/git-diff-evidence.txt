@@ -1,0 +1,95 @@
+ROYAL MARBLE - GIT DIFF EVIDENCE (generated 2026-12-25)
+
+== HEAD log ==
+d4e8e7e Royal Marble: Stage D evidence pack (corners, ring slide video, dimensions) - still not integrated, awaiting owner decisions
+4c0814f Royal Marble Carrom: Stage A study + Stage B/C isolated prototype (not integrated, awaiting Stage D approval)
+3e2016a تسليم تحقق المرحلة الثالثة: وثيقة DELIVERY، أدلة أمن ومباراة عميلين، لقطات إضاءة وجودة ولوحة مالك حية، سكربتا تحقق قابلان لإعادة التشغيل
+1f75b30 APK 1.3 (versionCode 4): مباريات ثنائية كاملة موثقة باللقطات، اختبارات لوحة المالك، تحديث الحالة
+
+== Working tree status (must be clean before this file) ==
+?? docs/shots/royal/EVIDENCE-SHA256.txt
+
+== diff --name-status 3e2016a..HEAD (pre-Royal delivery commit -> Royal evidence HEAD) ==
+A	docs/ROYAL-MARBLE-PHASE-A.md
+A	docs/ROYAL-MARBLE-PHASE-B-C.md
+A	docs/ROYAL-MARBLE-STAGE-D-EVIDENCE.md
+A	docs/reference/royal-marble/aiming-ring.jpg
+A	docs/reference/royal-marble/board-close.jpg
+A	docs/reference/royal-marble/player-aiming.jpg
+A	docs/reference/royal-marble/player-seated.jpg
+A	docs/reference/royal-marble/reference-video.mp4
+A	docs/reference/royal-marble/video-contact-sheet.jpg
+A	docs/shots/royal/proto-closeCoins.png
+A	docs/shots/royal/proto-closeWood.png
+A	docs/shots/royal/proto-contact-sheet.jpg
+A	docs/shots/royal/proto-corner0.png
+A	docs/shots/royal/proto-corner1.png
+A	docs/shots/royal/proto-corner2.png
+A	docs/shots/royal/proto-corner3.png
+A	docs/shots/royal/proto-cornerClose1.png
+A	docs/shots/royal/proto-cornerClose2.png
+A	docs/shots/royal/proto-cornerClose3.png
+A	docs/shots/royal/proto-cornerClose4.png
+A	docs/shots/royal/proto-corners-sheet.jpg
+A	docs/shots/royal/proto-dimensions.jpg
+A	docs/shots/royal/proto-motion-sheet.jpg
+A	docs/shots/royal/proto-motion.gif
+A	docs/shots/royal/proto-physics-evidence.txt
+A	docs/shots/royal/proto-ring-slide-sheet.jpg
+A	docs/shots/royal/proto-ring-slide.mp4
+A	docs/shots/royal/proto-seated.png
+A	docs/shots/royal/proto-side.png
+A	docs/shots/royal/proto-top.png
+A	prototype/royal.html
+A	prototype/royal.js
+A	vite.proto.config.js
+
+== diff --stat 3e2016a..HEAD (summary) ==
+ 33 files changed, 567 insertions(+)
+
+== Commit 4c0814f (Stage A + B/C prototype) name-status ==
+4c0814f56a5740051a1311fb9cac2909bcab7029 Royal Marble Carrom: Stage A study + Stage B/C isolated prototype (not integrated, awaiting Stage D approval)
+
+A	docs/ROYAL-MARBLE-PHASE-A.md
+A	docs/ROYAL-MARBLE-PHASE-B-C.md
+A	docs/reference/royal-marble/aiming-ring.jpg
+A	docs/reference/royal-marble/board-close.jpg
+A	docs/reference/royal-marble/player-aiming.jpg
+A	docs/reference/royal-marble/player-seated.jpg
+A	docs/reference/royal-marble/reference-video.mp4
+A	docs/reference/royal-marble/video-contact-sheet.jpg
+A	docs/shots/royal/proto-closeCoins.png
+A	docs/shots/royal/proto-closeWood.png
+A	docs/shots/royal/proto-contact-sheet.jpg
+A	docs/shots/royal/proto-corner0.png
+A	docs/shots/royal/proto-corner1.png
+A	docs/shots/royal/proto-corner2.png
+A	docs/shots/royal/proto-corner3.png
+A	docs/shots/royal/proto-motion-sheet.jpg
+A	docs/shots/royal/proto-motion.gif
+A	docs/shots/royal/proto-physics-evidence.txt
+A	docs/shots/royal/proto-seated.png
+A	docs/shots/royal/proto-side.png
+A	docs/shots/royal/proto-top.png
+A	prototype/royal.html
+A	prototype/royal.js
+A	vite.proto.config.js
+
+== Commit d4e8e7e (Stage D evidence pack) name-status ==
+d4e8e7e1fbebbb8f72245618d35d7c0adaf7dac6 Royal Marble: Stage D evidence pack (corners, ring slide video, dimensions) - still not integrated, awaiting owner decisions
+
+A	docs/ROYAL-MARBLE-STAGE-D-EVIDENCE.md
+A	docs/shots/royal/proto-cornerClose1.png
+A	docs/shots/royal/proto-cornerClose2.png
+A	docs/shots/royal/proto-cornerClose3.png
+A	docs/shots/royal/proto-cornerClose4.png
+A	docs/shots/royal/proto-corners-sheet.jpg
+A	docs/shots/royal/proto-dimensions.jpg
+A	docs/shots/royal/proto-ring-slide-sheet.jpg
+A	docs/shots/royal/proto-ring-slide.mp4
+M	prototype/royal.js
+
+== Interpretation ==
+All 33 files vs 3e2016a are ADDED (A). Zero modified (M) or deleted (D) pre-existing files.
+No pool (8-ball/9-ball/disc) files, no classic/carrom, pakistani, iranian, kurdish files appear in the diff.
+Within the Royal commits only prototype/royal.js was later modified (it is itself a new file vs 3e2016a).
