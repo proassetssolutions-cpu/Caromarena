@@ -62,7 +62,7 @@ export function candidates(m, rand) {
 function score(m, shot) {
   const c = clone(m), t = team(c);
   strike(c, shot);
-  const ev = simulate(c.balls, tableOf(c), 9);
+  const ev = simulate(c.balls, tableOf(c), 9, c.royalOpts);
   const left = onTable(c).length;
   const r = judge(c, ev);
   if (c.over) return c.over.winner === (m.variant === 'challenge' ? 0 : t) ? 1000 : -1000;

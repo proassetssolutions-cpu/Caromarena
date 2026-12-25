@@ -1,1 +1,10 @@
-{"name":"ultimate-carrom-billiards","version":"1.0.0","type":"module","scripts":{"build":"vite build","test":"node tests/engine.test.mjs","levels":"node scripts/levels.mjs"}}
+{
+  "name": "ultimate-carrom-billiards",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "test": "node tests/engine.test.mjs && node tests/royal.test.mjs",
+    "levels": "node scripts/levels.mjs"
+  }
+}

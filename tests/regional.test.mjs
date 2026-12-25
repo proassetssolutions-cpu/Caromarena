@@ -1,4 +1,4 @@
-// اختبارات الأنماط الإقليمية الثلاثة: سلامة التوزيع، خط الرمي، القواعد، نهاية المباراة، وعدم خروج الأحجار
+// اختبارات الأنماط الإقليمية (باكستاني، إيراني، كردي، رويال ماربل): سلامة التوزيع، خط الرمي، القواعد، نهاية المباراة، وعدم خروج الأحجار
 // ملاحظة: القواعد والمقاسات هنا مقترحة وغير معتمدة بعد؛ الاختبار يثبات أن ما هو مكتوب يعمل كما كُتب، لا أنه الصحيح تقليدياً
 import assert from 'node:assert/strict';
 import { TABLES, ball, contain, simulate } from '../src/engine/physics.js';
@@ -23,7 +23,7 @@ for (const id of REGION_IDS) {
     assert.ok(Math.hypot(a.x - b.x, a.y - b.y) >= a.r + b.r - 1e-6, `${id}: لا تداخل بين قرصين`);
   }
 }
-OK('التوزيع داخل حدود اللوح ولا قرص في جيب ولا تداخل (الأنماط الثلاثة)');
+OK('التوزيع داخل حدود اللوح ولا قرص في جيب ولا تداخل (كل الأنماط الإقليمية)');
 
 /* ٢) خط الرمي: المضرب يسع كل موضع على خط كل لاعب، واتجاه النظر سليم */
 for (const id of REGION_IDS) for (const turn of [0, 1]) {
@@ -40,7 +40,7 @@ for (const id of REGION_IDS) for (const turn of [0, 1]) {
   assert.ok(Number.isFinite(aimIn(m, 0)), `${id}: اتجاه التصويب صالح`);
   assert.ok(Math.abs(freeStriker(m, 0)) <= 1, `${id}: موضع حر صالح`);
 }
-OK('خط الرمي خالٍ والمضرب والتصويب صالحان للاعبين في الأنماط الثلاثة');
+OK('خط الرمي خالٍ والمضرب والتصويب صالحان للاعبين في كل الأنماط الإقليمية');
 
 /* ٣) شبكة الأمان: أي حجر يُوضع خارج اللوح يعود أو يدخل الجيب، ولا قيم غير صالحة */
 for (const id of REGION_IDS) {
@@ -101,7 +101,7 @@ for (const id of REGION_IDS) {
   const r = summary.filter((s) => s.id === id);
   console.log(`  · ${id}: ${r.length} مباراة، الضربات ${Math.min(...r.map((s) => s.shots))}–${Math.max(...r.map((s) => s.shots))}، النقاط ${Math.min(...r.map((s) => s.pts))}–${Math.max(...r.map((s) => s.pts))}`);
 }
-OK('٧٢ مباراة كاملة تنتهي بفائز ونقاط معقولة، ولا حجر يخرج أثناء اللعب');
+OK('٩٦ مباراة كاملة تنتهي بفائز ونقاط معقولة، ولا حجر يخرج أثناء اللعب');
 
 /* ٦) سلوك القواعد المكتوب: الافتتاح، تحديد اللون، الملكة، العقوبة، الختام */
 {
@@ -128,9 +128,9 @@ OK('٧٢ مباراة كاملة تنتهي بفائز ونقاط معقولة،
 {
   // كل نمط مستقل: قواعد مختلفة فعلاً
   const keys = REGION_IDS.map((id) => JSON.stringify(REGIONS[id].rules));
-  assert.equal(new Set(keys).size, 3, 'لكل نمط قواعده الخاصة');
+  assert.equal(new Set(keys).size, REGION_IDS.length, 'لكل نمط قواعده الخاصة');
   const dims = REGION_IDS.map((id) => `${TABLES[id].W}x${TABLES[id].H}`);
-  assert.equal(new Set(dims).size, 3, 'لكل نمط مقاساته الخاصة');
+  assert.equal(new Set(dims).size, REGION_IDS.length, 'لكل نمط مقاساته الخاصة');
 }
 OK('قواعد كل نمط مستقلة ومطبَّقة كما كُتبت');
 

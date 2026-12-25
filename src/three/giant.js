@@ -70,6 +70,22 @@ export function faceTexture(T, look, style) {
     const X = (v) => (v + T.W / 2) * k, Y = (v) => (v + T.H / 2) * k;
     if (style === 'marble') marble(g, w, h, look.face, look.vein);
     else if (style === 'wood') wood(g, w, h, look.face, 17, 260);
+    else if (style === 'ceramic') {
+      // سيراميك أخضر مصقول (قرار المالك — ليس رخاماً): بلاطات 4×3، سحب زجاجية داخل البلاطة بلا عروق، وفواصل غائرة واضحة
+      const rnd = seeded(31), tones = ['#1b4a38', '#174434', '#1d5040', '#153d2f', '#1a4735', '#194234', '#1c4c39', '#164034'], clouds = ['#2a6a4e', '#0f2e22', '#22604a', '#2f7355'];
+      g.fillStyle = '#173b2d'; g.fillRect(0, 0, w, h);
+      const cw = w / 4, ch = h / 3;
+      for (let ty2 = 0; ty2 < 3; ty2++) for (let tx2 = 0; tx2 < 4; tx2++) { g.fillStyle = tones[(tx2 * 3 + ty2 * 5 + ((tx2 + ty2) % 2)) % tones.length]; g.fillRect(tx2 * cw, ty2 * ch, cw + 1, ch + 1); }
+      for (let i = 0; i < 340; i++) { const tx2 = Math.floor(rnd() * 4), ty2 = Math.floor(rnd() * 3); g.fillStyle = clouds[i % clouds.length]; g.globalAlpha = 0.05 + rnd() * 0.07; g.beginPath(); g.ellipse(tx2 * cw + rnd() * cw, ty2 * ch + rnd() * ch, 24 + rnd() * 120, 12 + rnd() * 60, rnd() * Math.PI, 0, 7); g.fill(); }
+      g.globalAlpha = 1;
+      for (let i = 0; i < 2400; i++) { g.fillStyle = rnd() < 0.5 ? 'rgba(220,245,230,.05)' : 'rgba(3,12,8,.06)'; g.fillRect(rnd() * w, rnd() * h, 1.6, 1.6); }
+      g.strokeStyle = 'rgba(3,14,9,.60)'; g.lineWidth = 3.4;
+      for (let i = 1; i < 4; i++) { g.beginPath(); g.moveTo(i * cw, 0); g.lineTo(i * cw, h); g.stroke(); }
+      for (let i = 1; i < 3; i++) { g.beginPath(); g.moveTo(0, i * ch); g.lineTo(w, i * ch); g.stroke(); }
+      g.strokeStyle = 'rgba(205,255,225,.14)'; g.lineWidth = 1.1;
+      for (let i = 1; i < 4; i++) { g.beginPath(); g.moveTo(i * cw + 2.6, 0); g.lineTo(i * cw + 2.6, h); g.stroke(); }
+      for (let i = 1; i < 3; i++) { g.beginPath(); g.moveTo(0, i * ch + 2.6); g.lineTo(w, i * ch + 2.6); g.stroke(); }
+    }
     else carpet(g, w, h, look.face, look.ink, '#f4ecd8');
     // ظل خفيف قرب الحواف
     const gr = g.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.3, w / 2, h / 2, Math.max(w, h) * 0.72); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,.34)'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
@@ -157,6 +173,23 @@ export function faceTexture(T, look, style) {
       const ix = T.W / 2 - R * 0.75, iy = T.H / 2 - R * 0.75; g.lineWidth = lw * 0.6; g.strokeRect(X(-ix), Y(-iy), ix * 2 * k, iy * 2 * k);
       const n = Math.floor((T.W / 2 - T.pocketScale * R * 2.2) / (R * 1.6));
       for (let i = -n; i <= n; i++) { g.beginPath(); g.moveTo(X(i * R * 1.6 - R * 0.4), Y(-iy + R * 0.75)); g.lineTo(X(i * R * 1.6), Y(-iy + R * 0.35)); g.lineTo(X(i * R * 1.6 + R * 0.4), Y(-iy + R * 0.75)); g.stroke(); g.beginPath(); g.moveTo(X(i * R * 1.6 - R * 0.4), Y(iy - R * 0.75)); g.lineTo(X(i * R * 1.6), Y(iy - R * 0.35)); g.lineTo(X(i * R * 1.6 + R * 0.4), Y(iy - R * 0.75)); g.stroke(); }
+    } else if (T.ink === 'royal') {
+      // خطوط رويال ماربل من الفيديو المرجعي: إطار مزدوج، أقطار بأسهم مفرغة إلى الداخل، دائرة مركزية مزدوجة، خطا لاعبين مزدوجان بشرطتين
+      const inset1 = R * 1.05, inset2 = R * 1.85;
+      g.lineWidth = lw; g.strokeRect(X(-T.W / 2 + inset1), Y(-T.H / 2 + inset1), (T.W - inset1 * 2) * k, (T.H - inset1 * 2) * k);
+      g.lineWidth = lw * 0.5; g.strokeRect(X(-T.W / 2 + inset2), Y(-T.H / 2 + inset2), (T.W - inset2 * 2) * k, (T.H - inset2 * 2) * k);
+      for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+        const x0 = -sx * (T.W / 2 - inset2), y0 = -sy * (T.H / 2 - inset2);
+        g.lineWidth = lw * 0.8; g.beginPath(); g.moveTo(X(x0), Y(y0)); g.lineTo(X(sx * R * 1.55), Y(sy * R * 1.55)); g.stroke();
+        const ax = x0 * 0.38, ay = y0 * 0.38, dx = -x0, dy = -y0, L = Math.hypot(dx, dy), ux = dx / L, uy = dy / L, al = R * 1.5 * k, aw = R * 0.85 * k;
+        g.beginPath(); g.moveTo(X(ax) + ux * al, Y(ay) + uy * al); g.lineTo(X(ax) - uy * aw, Y(ay) + ux * aw); g.lineTo(X(ax) + uy * aw, Y(ay) - ux * aw); g.closePath(); g.stroke();
+      }
+      g.lineWidth = lw * 0.9; g.beginPath(); g.arc(X(0), Y(0), R * 3.1 * k, 0, 7); g.stroke();
+      g.lineWidth = lw * 0.55; g.beginPath(); g.arc(X(0), Y(0), R * 1.55 * k, 0, 7); g.stroke();
+      for (const s2 of [1, -1]) {
+        for (const o of [-1, 1]) { g.lineWidth = lw * 0.8; g.beginPath(); g.moveTo(X(-T.baseX), Y(s2 * T.baseY + o * R * 0.38)); g.lineTo(X(T.baseX), Y(s2 * T.baseY + o * R * 0.38)); g.stroke(); }
+        for (const e of [-1, 1]) { g.lineWidth = lw; g.beginPath(); g.moveTo(X(e * T.baseX), Y(s2 * T.baseY - R * 0.85)); g.lineTo(X(e * T.baseX), Y(s2 * T.baseY + R * 0.85)); g.stroke(); }
+      }
     } else {
       /* كردي: تصميم مستقل — ميدالية مركزية مضلعة تحيط بدائرة الأقراص، زخارف أركان هندسية،
          وشريط محفور على طول الحافتين، وخطا رمي على الضلعين القصيرين */
@@ -199,16 +232,19 @@ export function faceTexture(T, look, style) {
 }
 
 /* يبني اللوح كله داخل المشهد: يعيد [نصف العرض، نصف الطول، ارتفاع الإطار] */
-export function buildGiantBoard(view, T, look, style) {
+export function buildGiantBoard(view, T, look, style, pocketsOn = true) {
   const scene = view.scene, W = T.W, H = T.H, R = T.R, rail = T.rail * R, th = T.depth * R, f = Math.min(1, 4 / R) * 0.9;
-  const face = new THREE.Mesh(new THREE.PlaneGeometry(W, H), std({ map: faceTexture(T, look, style), roughness: style === 'marble' ? 0.2 : style === 'wood' ? 0.42 : 0.92, metalness: 0, envMapIntensity: style === 'marble' ? 0.9 : 0.4 }));
+  const faceMat = style === 'ceramic'
+    ? new THREE.MeshPhysicalMaterial({ map: faceTexture(T, look, style), roughness: 0.3, clearcoat: 0.75, clearcoatRoughness: 0.22, envMapIntensity: 0.9 })
+    : std({ map: faceTexture(T, look, style), roughness: style === 'marble' ? 0.2 : style === 'wood' ? 0.42 : 0.92, metalness: 0, envMapIntensity: style === 'marble' ? 0.9 : 0.4 });
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(W, H), faceMat);
   face.rotation.x = -Math.PI / 2; face.receiveShadow = true; scene.add(face);
   // إطار سميك من أربع قطع، تترك فتحات الجيوب عند الزوايا
   const fm = std({ map: tex(1024, 128, (g, w, h) => wood(g, w, h, look.frame, 5, 200)), roughness: 0.28, metalness: 0.04 });
   const rimM = std({ color: look.rim, roughness: style === 'marble' ? 0.35 : 0.5, metalness: 0.05 });
   const bw = Math.max(0.25, R * 0.22);
   const block = (len, x, z, rot) => { const m = box(len, th, rail, fm, x, th / 2 - bw, z); m.rotation.y = rot; scene.add(m); const c = box(len, bw * 0.9, rail * 0.45, rimM, x, th - bw * 1.45, z); c.rotation.y = rot; scene.add(c); };
-  const cut = (T.pocketScale + 0.62) * R * 1.2;
+  const cut = pocketsOn ? (T.pocketScale + 0.62) * R * 1.2 : 0; // دون جيوب: إطارات كاملة متصلة بلا فتحات زوايا
   block(W - cut * 2, 0, -(H / 2 + rail * 0.34), 0); block(W - cut * 2, 0, H / 2 + rail * 0.34, 0);
   block(H - cut * 2, -(W / 2 + rail * 0.34), 0, Math.PI / 2); block(H - cut * 2, W / 2 + rail * 0.34, 0, Math.PI / 2);
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
@@ -229,7 +265,7 @@ export function buildGiantBoard(view, T, look, style) {
   }
   // الجيوب: فتحة داكنة داخل السطح وطوق مزخرف عند الحافة الخارجية
   const black = std({ color: '#050403', roughness: 1 }), ring = std({ color: style === 'marble' ? '#c8a45c' : look.rim, roughness: style === 'marble' ? 0.28 : 0.5, metalness: style === 'marble' ? 0.8 : 0.15 });
-  for (const p of T.pockets) {
+  for (const p of pocketsOn ? T.pockets : []) {
     const hole = new THREE.Mesh(new THREE.CircleGeometry(p.r * 1.02, 36), black); hole.rotation.x = -Math.PI / 2; hole.position.set(p.x, 0.05, p.y); scene.add(hole);
     const rim = new THREE.Mesh(new THREE.TorusGeometry(p.r * 1.04, R * 0.09, 8, 40), ring); rim.rotation.x = Math.PI / 2; rim.position.set(p.x, 0.12, p.y); scene.add(rim);
     if (style === 'marble') for (let i = 0; i < 20; i++) { const an = (i / 20) * Math.PI * 2, d2 = p.r * 1.42; const dot = new THREE.Mesh(new THREE.CircleGeometry(R * 0.075, 8), ring); dot.rotation.x = -Math.PI / 2; dot.position.set(p.x + Math.cos(an) * d2, 0.11, p.y + Math.sin(an) * d2); scene.add(dot); }

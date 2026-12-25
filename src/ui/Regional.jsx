@@ -32,11 +32,26 @@ export function BoardArt({ id, w = 300, h = 190 }) {
         {line === 'frame' && <rect x={x0 + inset} y={y0 + inset} width={bw - inset * 2} height={bh - inset * 2} />}
         {line === 'diamond' && <polygon points={`${x0 + inset},${y0 + bh / 2} ${x0 + bw / 2},${y0 + inset} ${x0 + bw - inset},${y0 + bh / 2} ${x0 + bw / 2},${y0 + bh - inset}`} />}
         {line === 'carpet' && <><rect x={x0 + inset * 0.5} y={y0 + inset * 0.5} width={bw - inset} height={bh - inset} /><circle cx={x0 + bw / 2} cy={y0 + bh / 2} r={R * side * 5.6} /></>}
+        {line === 'royal' && <>
+          <line x1={x0 + bw / 3} x2={x0 + bw / 3} y1={y0} y2={y0 + bh} stroke="rgba(3,14,9,.55)" strokeWidth="1.6" />
+          <line x1={x0 + bw * 2 / 3} x2={x0 + bw * 2 / 3} y1={y0} y2={y0 + bh} stroke="rgba(3,14,9,.55)" strokeWidth="1.6" />
+          <line x1={x0} x2={x0 + bw} y1={y0 + bh / 2} y2={y0 + bh / 2} stroke="rgba(3,14,9,.55)" strokeWidth="1.6" />
+          <rect x={x0 + inset * 0.52} y={y0 + inset * 0.52} width={bw - inset * 1.04} height={bh - inset * 1.04} />
+          <rect x={x0 + inset * 0.92} y={y0 + inset * 0.92} width={bw - inset * 1.84} height={bh - inset * 1.84} />
+          <line x1={x0 + inset * 0.92} y1={y0 + inset * 0.92} x2={x0 + bw / 2 + R * side * 1.5} y2={y0 + bh / 2 + R * side * 1.5} />
+          <line x1={x0 + bw - inset * 0.92} y1={y0 + inset * 0.92} x2={x0 + bw / 2 - R * side * 1.5} y2={y0 + bh / 2 + R * side * 1.5} />
+          <line x1={x0 + inset * 0.92} y1={y0 + bh - inset * 0.92} x2={x0 + bw / 2 + R * side * 1.5} y2={y0 + bh / 2 - R * side * 1.5} />
+          <line x1={x0 + bw - inset * 0.92} y1={y0 + bh - inset * 0.92} x2={x0 + bw / 2 - R * side * 1.5} y2={y0 + bh / 2 - R * side * 1.5} />
+          <circle cx={x0 + bw / 2} cy={y0 + bh / 2} r={R * side * 3.1} />
+          <circle cx={x0 + bw / 2} cy={y0 + bh / 2} r={R * side * 1.55} />
+        </>}
         {lines}
       </g>
       {T.pockets.map((p, i) => <circle key={i} cx={X(p.x)} cy={Y(p.y)} r={p.r * side} fill="#050403" stroke={k.rim} strokeWidth="1.4" />)}
       {rules.map((c, i) => <React.Fragment key={i}>{coin(X(c.x), Y(c.y), k[c.kind])}</React.Fragment>)}
-      <circle cx={spot[0]} cy={spot[1]} r={T.strikerR * side} fill={k.stri} stroke={k.striRing} strokeWidth="2" />
+      {id === 'royalmarble'
+        ? <circle cx={spot[0]} cy={spot[1]} r={T.strikerR * side} fill="none" stroke="#a51fb8" strokeWidth={1.7 * side} />
+        : <circle cx={spot[0]} cy={spot[1]} r={T.strikerR * side} fill={k.stri} stroke={k.striRing} strokeWidth="2" />}
     </svg>
   );
 }
@@ -49,7 +64,7 @@ export function Regional({ s, go, set, view, game: regionId, onStart, onCup, onE
   if (view === 'list') {
     return (
       <Screen title={L('الكيرم الإقليمي الضخم', 'Regional Giant Carrom')} s={s} onBack={() => go('home')} className="regional">
-        <p className="lead">{L('ثلاثة أنماط مستقلة، لكل منها لوح بقياسه وقطعه وقواعده. الكيرم الكلاسيكي يبقى كما هو في قسمه الخاص.', 'Three independent modes, each with its own board, pieces and rules. Classic carrom stays untouched in its own section.')}</p>
+        <p className="lead">{L('أنماط مستقلة — باكستاني وإيراني وكردي ورويال ماربل — لكلٍّ منها لوح بقياسه وقطعه وقواعده. الكيرم الكلاسيكي يبقى كما هو في قسمه الخاص.', 'Independent modes — Pakistani, Iranian, Kurdish and Royal Marble — each with its own board, pieces and rules. Classic carrom stays untouched in its own section.')}</p>
         <div className="regcards">
           {REGION_IDS.map((id) => {
             const r = REGIONS[id], st = s.regStats[id] || { w: 0, l: 0, games: 0 };
@@ -91,6 +106,9 @@ function One({ s, go, region: r, st, cup, cs, onStart, onCup, onEnter, back, inf
         <div className="panel setup regplay">
           <Seg2 label={L('نوع اللعب', 'Mode')} value={o.variant} onChange={setK('variant')} options={MODES()} />
           {o.variant !== 'practice' && <Seg2 label={L('الخصم', 'Opponent')} value={o.opp} onChange={setK('opp')} options={[['easy', L('سهل', 'Easy')], ['medium', L('متوسط', 'Medium')], ['hard', L('صعب', 'Hard')], ['expert', L('خبير', 'Expert')], ['friend', L('صديق على نفس الهاتف', 'Friend, same phone')]]} />}
+          {r.id === 'royalmarble' && <Seg2 label={L('الفيزياء الحلقية للمضرب', 'Ring annulus physics')} value={o.annulus === false ? 'off' : 'on'} onChange={(v) => setO((x) => ({ ...x, annulus: v === 'on' }))} options={[['on', L('مفعّلة (حلقة مفتوحة)', 'On (open ring)')], ['off', L('إيقاف', 'Off')]]} />}
+          {r.id === 'royalmarble' && o.variant === 'practice' && <Seg2 label={L('الجيوب', 'Pockets')} value={o.pockets === false ? 'off' : 'on'} onChange={(v) => setO((x) => ({ ...x, pockets: v === 'on' }))} options={[['on', L('مع جيوب', 'With pockets')], ['off', L('دون جيوب (تدريب حر)', 'No pockets (practice)')]]} />}
+          {r.id === 'royalmarble' && o.variant !== 'practice' && <p className="hint">{L('الجيوب مفعّلة في المباريات (الفوز بإدخال الأقراص)؛ خيار «دون جيوب» متاح في التدريب الحر كساحة رماية.', 'Pockets are enabled in matches (you win by pocketing); the no-pockets option is in free practice as a shooting sandbox.')}</p>}
           <button className="btn gold big" onClick={() => onStart(r.id, o)}><Icon n="play" /> {L('ابدأ المباراة', 'Start match')}</button>
           <div className="hallrow"><span>{L('القاعة', 'Hall')}: <b>{tx(room.name)}</b></span><button className="btn" onClick={() => go('rooms')}>{L('تغيير', 'Change')}</button></div>
           <div className="cupbox" style={{ borderColor: cup.color }}>
@@ -106,7 +124,9 @@ function One({ s, go, region: r, st, cup, cs, onStart, onCup, onEnter, back, inf
         <Modal onClose={() => setInfo(null)}>
           <h2 className="ribbon">{L('قواعد ', 'Rules: ')}{tx(r.short)}</h2>
           <ol className="rules">{r.rulesText.map((x, i) => <li key={i}>{tx(x)}</li>)}</ol>
-          <p className="hint">{L('هذه القواعد مقترحة لأن الوثيقة لم تذكر القواعد الفعلية. أخبرني بالقواعد الصحيحة وسأعدّلها في مكان واحد.', 'These rules are proposals because the document did not state the real ones. Tell me the correct rules and I will change them in one place.')}</p>
+          <p className="hint">{r.id === 'royalmarble'
+            ? L('قواعد رويال ماربل النهائية المعتمدة من المالك: الأبعاد والتشكيلة والفيزياء الحلقية كما في النموذج المعتمد.', 'Royal Marble final rules approved by the owner: dimensions, layout and annulus physics as in the approved prototype.')
+            : L('هذه القواعد مقترحة لأن الوثيقة لم تذكر القواعد الفعلية. أخبرني بالقواعد الصحيحة وسأعدّلها في مكان واحد.', 'These rules are proposals because the document did not state the real ones. Tell me the correct rules and I will change them in one place.')}</p>
           <button className="btn gold" onClick={() => setInfo(null)}>{L('فهمت', 'Got it')}</button>
         </Modal>
       )}

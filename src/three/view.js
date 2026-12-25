@@ -69,10 +69,10 @@ const roundRect = (path, w, h, r) => {
 };
 
 export class View {
-  constructor(canvas, { game, look, quality = 'high', lighting = 'warm', giant = null, room = null, opponent = null }) {
+  constructor(canvas, { game, look, quality = 'high', lighting = 'warm', giant = null, room = null, opponent = null, pocketsOn = true }) {
     this.q = qOf(quality); this.lamp = lightingById(lighting);
     this.game = game; this.giant = giant; this.carrom = game === 'carrom' || !!giant; this.T = TABLES[giant ? giant.id : this.carrom ? 'carrom' : 'pool']; this.look = look; this.quality = quality;
-    this.rig = new CameraRig(); this.roomCfg = room; this.opponent = opponent; this.intro = giant ? 0.7 : room ? 1 : 0; this.introLen = this.intro; // افتتاح سينمائي قصير
+    this.pocketsOn = pocketsOn; this.rig = new CameraRig(); this.roomCfg = room; this.opponent = opponent; this.intro = giant ? 0.7 : room ? 1 : 0; this.introLen = this.intro; // افتتاح سينمائي قصير
     const R = (this.renderer = new THREE.WebGLRenderer({ canvas, antialias: this.q.aa, alpha: true, powerPreference: 'high-performance', preserveDrawingBuffer: !!import.meta.env.VITE_E2E }));
     R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = this.lamp.exposure;
     R.shadowMap.enabled = this.q.shadow > 0; R.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -219,6 +219,18 @@ export class View {
       }
       m = new THREE.Mesh(new THREE.CylinderGeometry(b.r, b.r, h, this.giant ? this.q.seg + 16 : this.q.seg), [side, top, side]);
       m.userData.h = h / 2 + 0.06;
+      if (s && this.giant?.id === 'royalmarble') {
+        // مضرب رويال ماربل: حلقة بنفسجية مفتوحة حقيقية (Torus) بأبعاد الفيزياء الحلقية نفسها: خارجي Ro وداخلي Ri
+        const tube = this.T.ring ? (this.T.ring.ro - this.T.ring.ri) / 2 : b.r * 0.15;
+        const grp = new THREE.Group();
+        const tor = new THREE.Mesh(new THREE.TorusGeometry(b.r - tube, tube, 22, 72),
+          new THREE.MeshPhysicalMaterial({ color: '#a51fb8', roughness: 0.27, metalness: 0.12, clearcoat: 1, clearcoatRoughness: 0.18, envMapIntensity: 1.15 }));
+        tor.rotation.x = Math.PI / 2; tor.scale.set(1, 1, 0.58); tor.castShadow = tor.receiveShadow = true; grp.add(tor);
+        const groove = new THREE.Mesh(new THREE.TorusGeometry(b.r - tube, tube * 1.01, 12, 72),
+          new THREE.MeshPhysicalMaterial({ color: '#7c148e', roughness: 0.38, metalness: 0.1, clearcoat: 0.7, envMapIntensity: 0.9 }));
+        groove.rotation.x = Math.PI / 2; groove.scale.set(0.965, 0.965, 0.3); groove.position.y = tube * 0.4; groove.castShadow = groove.receiveShadow = true; grp.add(groove);
+        m = grp; m.userData.h = tube * 0.68;
+      }
     } else {
       const mode = L.balls.tint;
       m = new THREE.Mesh(new THREE.SphereGeometry(b.r, this.q.seg, Math.max(10, Math.round(this.q.seg * 0.7))), new THREE.MeshPhysicalMaterial({ map: ballTexture(b.id, mode), roughness: mode === 'metal' ? 0.18 : 0.12, metalness: mode === 'metal' ? 0.65 : 0, clearcoat: 1, clearcoatRoughness: 0.08, envMapIntensity: 1.1, emissive: mode === 'neon' ? '#222222' : '#000000' }));

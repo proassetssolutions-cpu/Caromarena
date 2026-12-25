@@ -14,6 +14,7 @@ export const ROOMS = [
   { id: 'pakistani', name: T('الصالة الباكستانية التقليدية', 'Pakistani Traditional Hall'), a: '#3d1f0e', b: '#120703', light: '#ffcf90', kind: 'carpet', wall: '#4a2612', floor: '#5a1420', rug: ['#7a1620', '#e0b25a'], hang: 70 },
   { id: 'iranian', name: T('الصالة الإيرانية التراثية', 'Iranian Heritage Hall'), a: '#123a34', b: '#04120f', light: '#ffe6b8', kind: 'tile', wall: '#1f6f5a', floor: '#0e2a26' },
   { id: 'kurdish', name: T('الصالة الكردية التقليدية', 'Kurdish Traditional Hall'), a: '#3a1420', b: '#100509', light: '#ffd9a0', kind: 'carpet', wall: '#5a1a26', floor: '#6a1520', rug: ['#8a1422', '#e2a52e'], hang: 40 },
+  { id: 'royalmarble', name: T('قاعة رويال ماربل', 'Royal Marble Hall'), a: '#14352a', b: '#0a1f18', light: '#ffe2b0', kind: 'hall', wall: '#1d4a38', floor: '#12291f' },
 ];
 /* أنظمة الإضاءة الخمسة: لون الضوء الرئيسي وشدة الإضاءة المحيطة واللمسات الملونة والتعريض */
 export const LIGHTINGS = [
@@ -32,4 +33,5 @@ export const REGION_CUPS = [
   { id: 'cup_pakistani', region: 'pakistani', name: T('كأس الباكستان الملكي', 'Pakistani Royal Cup'), color: '#1f8a4c', fee: 2000, prize: { coins: 15000, gems: 5 }, ai: ['easy', 'medium', 'hard'], period: () => weekStart(), runs: 3 },
   { id: 'cup_iranian', region: 'iranian', name: T('كأس التراث الإيراني', 'Iranian Heritage Cup'), color: '#2ecf8a', fee: 2000, prize: { coins: 15000, gems: 5 }, ai: ['easy', 'medium', 'hard'], period: () => weekStart(), runs: 3 },
   { id: 'cup_kurdish', region: 'kurdish', name: T('كأس التراث الكردي', 'Kurdish Heritage Cup'), color: '#e0405a', fee: 2000, prize: { coins: 15000, gems: 5 }, ai: ['easy', 'medium', 'hard'], period: () => weekStart(), runs: 3 },
+  { id: 'cup_royalmarble', region: 'royalmarble', name: T('كأس رويال ماربل الملكي', 'Royal Marble Crown Cup'), color: '#c026d3', fee: 2000, prize: { coins: 15000, gems: 5 }, ai: ['easy', 'medium', 'hard'], period: () => weekStart(), runs: 3 },
 ];

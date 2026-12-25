@@ -53,7 +53,7 @@ export function setupGiant(view, giant) {
   Object.assign(sh.camera, { left: -m, right: m, top: m, bottom: -m, near: 1, far: 200 * u });
   view.scene.add(light, new THREE.HemisphereLight(lamp.hemiSky, view.look.arena.a, lamp.hemiI)); view.keyLight = light;
   for (const [x, c] of [[-12, lamp.accA], [12, lamp.accB]]) { const p = new THREE.PointLight(c, 120 * u * u * lamp.accI, 0, 2); p.position.set(x * u, 18 * u, -9 * u); view.scene.add(p); }
-  const [hx, hz, top] = buildGiantBoard(view, T, giant.look, giant.style);
+  const [hx, hz, top] = buildGiantBoard(view, T, giant.look, giant.style, giant.id === 'royalmarble' ? view.pocketsOn !== false : true);
   view.outer = [hx, hz, top];
   return true;
 }

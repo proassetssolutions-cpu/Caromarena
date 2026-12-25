@@ -80,6 +80,26 @@ export const REGIONS = {
       T('الفوز لمن يُدخل أقراصه كلها. النقاط: قرص من أقراص خصمك الباقية +١، والقرص الذهبي +٢.', 'Win by pocketing all your coins. Points: one per opponent coin left, plus 2 for the golden coin.'),
     ],
   },
+  royalmarble: {
+    id: 'royalmarble', hall: 3, style: 'ceramic', emblem: '#a51fb8',
+    name: T('رويال ماربل الملكي', 'ROYAL MARBLE Carrom'), short: T('رويال ماربل', 'Royal Marble'),
+    about: T('طاولة مستطيلة بسطح سيراميك أخضر مصقول وإطار خشبي عريض بأركان مثبتة ببرشامات، وحلقة مضرب بنفسجية مفتوحة الوسط تُلعب بالسحب والإفلات كالرخام اليدوي في الفيديو المرجعي.', 'A rectangular table with a polished green ceramic surface and a wide wooden rail with riveted corners, and an open purple ring striker played by drag-and-flick like the hand marble in the reference video.'),
+    dimensions: T('الأبعاد النهائية المعتمدة: سطح اللعب 52×36 بوحدة نصف قطر القطعة، أي 114.4×79.2 سم عند R=2.2 سم. القطعة بنصف قطر 2.2 سم، والحلقة المضرب بنصف قطر خارجي 5.72 سم وفتحة داخلية حقيقية عبرية 3.34 سم، وجيب دائري بكل زاوية بنصف قطر 3.3 سم عند تفعيل الجيوب.', 'Final approved dimensions: playing surface 52×36 in coin-radius units, i.e. 114.4×79.2 cm at R=2.2 cm. Coin radius 2.2 cm, ring striker outer radius 5.72 cm with a real 3.34 cm-radius opening, and a round pocket in each corner of radius 3.3 cm when pockets are enabled.'),
+    table: { aspect: 52 / 36, R: 2.2, W: 52, H: 36, striker: 2.6, mass: 1, strikerM: 3.4, pocket: 1.5, corner: 1.15, base: 13.5, baseX: 16, rail: 4.5, depth: 1.9, seat: 'h', ink: 'royal', roll: 26, ballE: 0.9, railE: 0.68, max: 150, ringInset: 1.7 },
+    look: { face: '#173b2d', vein: '#2a6a4e', ink: '#f0ead8', frame: '#743a1e', rim: '#9c7c4c', w: '#e9e0bc', b: '#17181a', q: '#c81f2c', qRing: '#f2d38a', sw: '#a51fb8', sb: '#7c148e', stri: '#a51fb8', striRing: '#d24be0' },
+    pieces: T('19 قطعة: ملكة حمراء في الوسط حولها حلقتان من 6 و12 قطعة (9 بيضاء و9 سوداء)، وحلقة مضرب بنفسجية مفتوحة الوسط بحجم القطع الكبيرة — القرص حر داخل فتحتها فلا يصطدم بها من الداخل إلا عند جدارها الداخلي.', '19 pieces: a red queen in the centre wrapped by two rings of 6 and 12 coins (9 white, 9 black), and an open-centre purple ring striker — a coin inside its opening is free until it reaches the inner wall.'),
+    rules: { key: 'royalmarble', queen: 'own', cover: 'next', foul: 'due', due: 1, breakShots: 1, seat: 'h', target: 9, coverAt: 1, ready: 1 },
+    rulesText: [
+      T('19 قطعة في الوسط: ملكة حمراء، وحلقة داخلية من ست قطع وحلقة خارجية من اثنتي عشرة (9 بيضاء و9 سوداء)، واللاعبان متقابلان على الضلعين الطويلين.', '19 coins in the centre: a red queen, an inner ring of six and an outer ring of twelve (9 white, 9 black); the players face each other across the long sides.'),
+      T('المضرب حلقة بنفسجية مفتوحة الوسط بفيزياء حلقية حقيقية: تصطدم الأقراص بجدارها الخارجي وتستطيع القرص داخل فتحتها أن يعبر حراً حتى يلامس جدارها الداخلي. يمكن إيقاف الفيزياء الحلقية من شاشة الإعداد.', 'The striker is an open-centre purple ring with real annulus physics: coins collide with its outer wall, and a coin inside its opening travels freely until it touches the inner wall. Annulus physics can be switched off on the setup screen.'),
+      T('رمية الافتتاح: ضربة واحدة لأي قرص. أول قرص من لون يُدخل يحدد لون صاحبه.', 'Opening shot: one strike at any coin. The first coloured coin pocketed decides whose colour is whose.'),
+      T('الرمي من خطك فقط: لا يجوز المضرب فوق قرص.', 'Strike only from your own line; the striker may not overlap a coin.'),
+      T('من يُدخل قرصاً من لونه يبقى دوره، وإلا انتقل الدور.', 'Pocket a coin of your colour and you keep your turn, otherwise the turn passes.'),
+      T('الملكة تُدخل في أي وقت بعد تحديد اللونين، ثم تُغطّى بقرص من لونك في الضربة التالية؛ وإن لم تُغطّ عادت للوسط.', 'The queen may be pocketed at any time once colours are known, then must be covered by one of your own coins on your next shot; if not covered it returns to the centre.'),
+      T('خطأ: سقوط المضرب الحلقة في الجيب. العقوبة: يرجع قرص من أقراصك إلى الوسط وينتقل الدور.', 'Foul: the ring striker drops into a pocket. Penalty: one of your coins returns to the centre and the turn passes.'),
+      T('الفوز لمن يُدخل أقراصه التسعة كلها بعد تغطية الملكة. النقاط: قرص من أقراص خصمك الباقية +١، والملكة +٣. وضع «دون جيوب» متاح في التدريب الحر فقط كساحة رماية حرة بلا فوز.', 'Win by pocketing all nine of your coins after covering the queen. Points: one per opponent coin left, plus 3 for the queen. The no-pockets option is available in free practice only, as a free shooting sandbox with no win.'),
+    ],
+  },
 };
 export const REGION_IDS = Object.keys(REGIONS);
 for (const id of REGION_IDS) { const r = REGIONS[id]; registerTable(id, giant({ id, seat: r.rules.seat, ...r.table })); }
@@ -108,6 +128,16 @@ export const RULES = {
     layout(T) {
       const out = [{ kind: 'q', x: -T.R * 0.12, y: 0 }];
       return out.concat(off(ring(15, 2.03, -Math.PI / 2), 0, 0).map((c, i) => ({ kind: i % 2 ? 'b' : 'w', ...c })));
+    },
+  },
+  royalmarble: {
+    /* تشكيلة رويال ماربل المعتمدة: الملكة في الوسط، حلقة 6 بإزاحة 30°، وحلقة 12 مدوّرة 15° فتتشابك منتظماً بين أقراص الداخلية — 19 قطعة (9 بيضاء و9 سوداء وملكة).
+       الفجوة بين مركزي قرصين متجاورين 2.05 من أنصاف الأقطار كما في النموذج الأولي المعتمد، والتدوير يمنع تداخل الأزواج المحاذية شعاعياً */
+    layout() {
+      const out = [{ kind: 'q', x: 0, y: 0 }];
+      out.push(...ring(6, 2.05, Math.PI / 6).map((c, i) => ({ kind: i % 2 ? 'b' : 'w', ...c })));
+      out.push(...ring(12, 2.05, Math.PI / 12).map((c, i) => ({ kind: i % 2 ? 'w' : 'b', ...c })));
+      return out;
     },
   },
 };

@@ -17,7 +17,7 @@ import { Regional } from './Regional.jsx';
 import { isCarrom } from '../engine/rules.js';
 
 const AI_NAMES = { easy: ['كريم', 2], medium: ['أحمد', 2], hard: ['سارة', 3], expert: ['نور', 3] };
-const GAME_AR = { carrom: ['الكيرم', 'Carrom'], '8ball': ['8 كرات', '\u200E8 Ball'], '9ball': ['9 كرات', '\u200E9 Ball'], pakistani: [REGIONS.pakistani.short.ar, REGIONS.pakistani.short.en], iranian: [REGIONS.iranian.short.ar, REGIONS.iranian.short.en], kurdish: [REGIONS.kurdish.short.ar, REGIONS.kurdish.short.en] };
+const GAME_AR = { carrom: ['الكيرم', 'Carrom'], '8ball': ['8 كرات', '\u200E8 Ball'], '9ball': ['9 كرات', '\u200E9 Ball'], pakistani: [REGIONS.pakistani.short.ar, REGIONS.pakistani.short.en], iranian: [REGIONS.iranian.short.ar, REGIONS.iranian.short.en], kurdish: [REGIONS.kurdish.short.ar, REGIONS.kurdish.short.en], royalmarble: [REGIONS.royalmarble.short.ar, REGIONS.royalmarble.short.en] };
 
 /* تحدي اليوم: توزيعة من تاريخ اليوم، يُتحقق من حلّها قبل عرضها */
 function dailyLevel() {
@@ -113,7 +113,7 @@ export default function App() {
     if (o.variant === 'practice') players = [me()];
     else if (o.opp === 'friend') players = [me(), { name: L('صديقك', 'Friend'), avatar: 1 }];
     else players = [me(), bot(o.opp)];
-    open({ game, variant: o.variant, players, kind: 'region', ai: o.opp, local: o.opp === 'friend' ? true : undefined, seed: (Math.random() * 1e9) | 0, title: L(REGIONS[game].name.ar, REGIONS[game].name.en) });
+    open({ game, variant: o.variant, players, kind: 'region', ai: o.opp, local: o.opp === 'friend' ? true : undefined, seed: (Math.random() * 1e9) | 0, title: L(REGIONS[game].name.ar, REGIONS[game].name.en), royalOpts: game === 'royalmarble' ? { annulus: o.annulus !== false, pockets: o.pockets !== false } : undefined });
   };
 
   /* نهاية المباراة: السجل والمكافآت والتقدم */

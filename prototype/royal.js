@@ -1,5 +1,5 @@
-// نموذج أولي مستقل لنمط ROYAL MARBLE CARROM — مرحلة B/C من التكليف. لا يتصل باللعبة ولا يغيّر أي نمط قائم.
-// كل المقاسات بوحدة نصف قطر القطعة (مبدئية، من دراسة الفيديو المرجعي) وتُضرب في R=2.2 سم للعرض.
+// النسخة النهائية المستقلة من ROYAL MARBLE CARROM (تطبيق منفصل يُبنى كملف واحد — انظر build-standalone.mjs).
+// المقاسات النهائية المعتمدة من المالك بوحدة نصف قطر القطعة وتُضرب في R=2.2 سم للعرض. الفيزياء الحلقية مفعّلة افتراضياً.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { tex, wood, seeded, std, box } from '../src/three/giant.js';
@@ -233,7 +233,7 @@ function reset() {
   const add = (kind, x, y) => balls.push(ball(id++, kind, x, y, kind === 's' ? T.strikerR : R, kind === 's' ? T.strikerM : T.coinM));
   add('q', 0, 0);
   ringOf(6, 2.05, Math.PI / 6).forEach((c, i) => add(i % 2 ? 'b' : 'w', c.x, c.y));
-  ringOf(12, 2.05, 0).forEach((c, i) => add(i % 2 ? 'w' : 'b', c.x, c.y));
+  ringOf(12, 2.05, Math.PI / 12).forEach((c, i) => add(i % 2 ? 'w' : 'b', c.x, c.y)); // تدوير 15°: تشابك منتظم بلا تداخل (نفس تشكيلة الإصدار النهائي)
   add('s', -8, T.baseY);
   for (const m of meshes.values()) scene.remove(m);
   meshes.clear(); dropT.clear();
@@ -314,7 +314,7 @@ let acc = 0, last = performance.now(), moving = true, frozen = false, renderOn =
 /* === اختبار حلقي تجريبي داخل النموذج المستقل فقط (غير مدمج في محرك اللعبة) ===
    الحلقة: خارج Ro (نصف قطر المضرب الحالي) وفتحة داخلية Ri=Ro-1.7 (قيم عرضية مؤقتة من مجسّم النموذج).
    القرص حر داخل الفتحة ما دام d < Ri-r، ويصطدم بالشريط عند الحافة الخارجية أو الداخلية. */
-let annulusOn = false;
+let annulusOn = true;
 const RING_RO = T.strikerR, RING_RI = T.strikerR - 1.7, RING_RM = (RING_RO + RING_RI) / 2;
 function physStep() {
   return annulusOn ? stepAnnulus(balls, pocketsOn ? T : TNoPockets, ev)
@@ -509,7 +509,7 @@ document.getElementById('pocketsOnBtn')?.addEventListener('click', () => setPock
 document.getElementById('pocketsOffBtn')?.addEventListener('click', () => setPockets(false));
 document.getElementById('annulusBtn')?.addEventListener('click', () => setAnnulus(!annulusOn));
 
-resize(); reset(); setCam('seated'); updState();
+resize(); reset(); setCam('seated'); setAnnulus(true);
 requestAnimationFrame(loop);
 window.__royal = {
   ready: true, T, TNoPockets, setCam, shoot, reset, setPockets, setAnnulus, camera,

@@ -15,7 +15,7 @@ import { net } from '../net.js';
 import { PRESET, errorText } from './Online.jsx';
 
 const pair = (t) => [t.ar, t.en];
-export const GAME_NAMES = { pakistani: pair(REGIONS.pakistani.short), iranian: pair(REGIONS.iranian.short), kurdish: pair(REGIONS.kurdish.short), carrom: ['الكيرم', 'Carrom'], '8ball': ['بلياردو ٨ كرات', '8 Ball Pool'], '9ball': ['بلياردو ٩ كرات', '9 Ball Pool'] };
+export const GAME_NAMES = { pakistani: pair(REGIONS.pakistani.short), iranian: pair(REGIONS.iranian.short), kurdish: pair(REGIONS.kurdish.short), royalmarble: pair(REGIONS.royalmarble.short), carrom: ['الكيرم', 'Carrom'], '8ball': ['بلياردو ٨ كرات', '8 Ball Pool'], '9ball': ['بلياردو ٩ كرات', '9 Ball Pool'] };
 const COLORS = ['', '#f2b611', '#1554b8', '#d42222', '#5b2a86', '#ef6a10', '#10813f', '#8a1c22', '#141214'];
 export const Chip = ({ n }) => <i className={'chip' + (n > 8 ? ' stripe' : '')} style={{ '--c': COLORS[n > 8 ? n - 8 : n] }}>{n}</i>;
 
@@ -66,7 +66,7 @@ export default function Game({ cfg, look, fx, spinFx, quality, lighting, winGlyp
   const buzz = (ms) => { if (prefs.haptics !== false) { try { navigator.vibrate?.(ms); } catch { /* غير مدعوم */ } } };
   const [talk, setTalk] = useState(false), [away, setAway] = useState(false), [link, setLink] = useState(true), [, setNow] = useState(0), [again, setAgain] = useState('');
   if (!G.current) {
-    const m = newMatch({ game: cfg.game, variant: cfg.variant, players: cfg.players, seed: cfg.seed, level: cfg.level });
+    const m = newMatch({ game: cfg.game, variant: cfg.variant, players: cfg.players, seed: cfg.seed, level: cfg.level, royalOpts: cfg.royalOpts });
     if (online) Object.assign(m, clone(online.state), { players: m.players });
     if (m.variant === 'practice' && isGiant(m.game)) { m.opening = 0; m.colours = ['w', 'b']; m.breaking = false; } // تدريب حر: الألوان معروفة من البداية
     G.current = { seat: online?.seat, n: online?.n || 0, queue: [], ended: null, deadline: online ? Date.now() + online.left : 0, m, phase: 'aim', angle: isCarrom(m.game) ? aimIn(m, 0) : 0, power: 0, spin: [0, 0], t: 0, cue: null, pots: 0, sim: null, ai: null, acc: 0, wait: 0, paused: false, last: null, drag: null, cam: 'angle', pull: 0 };
@@ -200,11 +200,11 @@ export default function Game({ cfg, look, fx, spinFx, quality, lighting, winGlyp
   }
 
   useEffect(() => {
-    const hall = room || (giant ? { ...hallOf(cfg.game), a: look.arena.a, b: look.arena.b, light: look.arena.light, kind: giant.style === 'marble' ? 'hall' : giant.style === 'wood' ? 'tile' : 'carpet' } : null);
+    const hall = room || (giant ? { ...hallOf(cfg.game), a: look.arena.a, b: look.arena.b, light: look.arena.light, kind: giant.style === 'marble' || giant.style === 'ceramic' ? 'hall' : giant.style === 'wood' ? 'tile' : 'carpet' } : null);
     const m0 = G.current.m, opp = prefs.opponent === false || cfg.variant === 'practice' ? null
       : giant && m0.players.length === 2 ? ({ [Math.PI]: 'face', [Math.PI / 2]: 'right', [-Math.PI / 2]: 'left' }[seatYaw(m0, 1)] || 'face') // الخصم في الجهة التي يجلس فيها: +x يمين اللوح، −x يساره
         : cfg.players[1]?.ai ? 'face' : null;
-    const v = new View(canvas.current, { game: cfg.game === 'carrom' ? 'carrom' : 'pool', look, quality, lighting, giant, room: hall, opponent: opp });
+    const v = new View(canvas.current, { game: cfg.game === 'carrom' ? 'carrom' : 'pool', look, quality, lighting, giant, room: hall, opponent: opp, pocketsOn: cfg.game === 'royalmarble' ? cfg.royalOpts?.pockets !== false : true });
     api.current = v;
     v.rig.sens = prefs.camSens || 1; v.rig.preset(startView);
     const size = () => wrap.current && v.resize(wrap.current.clientWidth, wrap.current.clientHeight);
@@ -219,7 +219,7 @@ export default function Game({ cfg, look, fx, spinFx, quality, lighting, winGlyp
           // خطوة ثابتة: النتيجة واحدة على كل الأجهزة
           g.acc += dt * (g.sim.replay ? 0.55 : 1); g.sim.time += dt;
           let moving = true;
-          while (g.acc >= DT && moving) { moving = step(m.balls, T, g.sim.ev); g.acc -= DT; }
+          while (g.acc >= DT && moving) { moving = step(m.balls, T, g.sim.ev, m.royalOpts); g.acc -= DT; }
           for (; g.sim.seen < g.sim.ev.length; g.sim.seen++) {
             const e = g.sim.ev[g.sim.seen];
             if (e.t === 'hit') sfx('hit', e.v, isCarrom(m.game)); else if (e.t === 'rail') sfx('rail', e.v);
@@ -386,7 +386,7 @@ export default function Game({ cfg, look, fx, spinFx, quality, lighting, winGlyp
           : <PlayerCard m={m} i={0} info={m.players[0]} side="left" active={team(m) === 0} />}
         <div className="center-info">
           {hud ? <><b>{Math.max(0, m.level.limit - m.shots)}</b><small>{L('ضربات باقية', 'shots left')}</small></>
-            : <><small>{L(...GAME_NAMES[cfg.game])}</small><b className="turn">{phase === 'think' ? L('يفكر…', 'Thinking…') : online && G.current.seat === m.turn ? L('دورك', 'Your turn') : me.name}{online && phase !== 'over' && <span className="clock"> · {left}</span>}</b></>}
+            : <><small>{L(...GAME_NAMES[cfg.game])}</small><b className="turn">{phase === 'think' ? L('يفكر…', 'Thinking…') : online && G.current.seat === m.turn ? L('دورك', 'Your turn') : me.name}{online && phase !== 'over' && <span className="clock"> · {left}</span>}</b>{m.game === 'royalmarble' && <small>{m.royalOpts?.annulus === false ? L('حلقي: إيقاف', 'Annulus off') : L('حلقي: يعمل', 'Annulus on')} · {m.royalOpts?.pockets === false ? L('دون جيوب', 'No pockets') : L('مع جيوب', 'Pockets')}</small>}</>}
         </div>
         {hud || regLeft != null ? <div className={'goalbox' + (hud ? ' right' : '')}><b>{onTable(m).length}</b><small>{L('قطع باقية', 'left')}</small></div>
           : m.players.length > 1 && m.variant !== 'practice' ? <PlayerCard m={m} i={1} info={m.players[1]} side="right" active={team(m) === 1} /> : <div className="pcard ghost" />}

@@ -29,7 +29,7 @@ export function Home({ s, go, online }) {
               <b>{L('الكيرم التقليدي', 'Classic Carrom')}</b><small>{L('التجربة الأصلية', 'The original experience')}</small><span className="btn gold sm">{L('العب الآن', 'Play now')}</span>
             </button>
             <button className="modecard regional" aria-label="الكيرم الإقليميRegional Carrom" onClick={() => go('regional')}>
-              <b>{L('الكيرم الإقليمي الكبير', 'Regional Giant Carrom')}</b><small>{L('باكستاني · إيراني · كردي', 'Pakistani · Iranian · Kurdish')}</small><span className="btn gold sm">{L('اختر النوع', 'Choose type')}</span>
+              <b>{L('الكيرم الإقليمي الكبير', 'Regional Giant Carrom')}</b><small>{L('باكستاني · إيراني · كردي · رويال ماربل', 'Pakistani · Iranian · Kurdish · Royal Marble')}</small><span className="btn gold sm">{L('اختر النوع', 'Choose type')}</span>
             </button>
             <button className="modecard pool" style={{ backgroundImage: `url(${cardPool})` }} aria-label={'\u200E8 Ball Pool'} onClick={() => go('setup', { game: '8ball' })}>
               <b>{L('البلياردو', 'Billiards')}</b><small>{'\u200E8-Ball & \u200E9-Ball'}</small><span className="btn gold sm">{L('العب الآن', 'Play now')}</span>

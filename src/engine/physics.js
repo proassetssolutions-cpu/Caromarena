@@ -29,6 +29,7 @@ export const giant = (o) => {
   return {
     id: o.id, type: 'carrom', giant: true, region: o.id, W, H, R: r, strikerR: sr, coinM: r * r * o.mass, strikerM: r * r * o.mass * o.strikerM,
     slide: 0, roll: o.roll * r, ballE: o.ballE, railE: o.railE, max: o.max * r, pocketScale: o.pocket, rail: o.rail, depth: o.depth, ink: o.ink,
+    ring: o.ringInset ? { ro: sr, ri: sr - o.ringInset, rm: sr - o.ringInset / 2 } : null,
     baseY: o.base * r, baseX: Math.min(o.baseX * r, lim),
     pockets: [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([sx, sy]) => ({ x: sx * (W / 2 - c), y: sy * (H / 2 - c), r: o.pocket * r })),
   };
@@ -88,18 +89,23 @@ function pot(b, p, ev) {
   b.on = false; b.vx = b.vy = b.sx = b.sy = b.z = 0; b.x = p.x; b.y = p.y;
 }
 
-function edges(b, t, ev) {
+function edges(b, t, ev, pk = t.pockets) {
   const x = t.W / 2 - b.r, y = t.H / 2 - b.r;
   if (t.type === 'carrom') {
-    for (const p of t.pockets) if ((b.x - p.x) ** 2 + (b.y - p.y) ** 2 < p.r * p.r) return pot(b, p, ev);
+    for (const p of pk) if ((b.x - p.x) ** 2 + (b.y - p.y) ** 2 < p.r * p.r) return pot(b, p, ev);
     if (t.giant) {
+      if (!pk.length) { // دون جيوب: حواف كاملة بلا فتحات
+        if (b.x > x) { bounce(b, t, 0, 1, ev); b.x = x; } else if (b.x < -x) { bounce(b, t, 0, -1, ev); b.x = -x; }
+        if (b.y > y) { bounce(b, t, 1, 1, ev); b.y = y; } else if (b.y < -y) { bounce(b, t, 1, -1, ev); b.y = -y; }
+        return;
+      }
       const w = pocketWalls(t);
       if (!inMouth(w.v, b.y)) { if (b.x > x) { bounce(b, t, 0, 1, ev); b.x = x; } else if (b.x < -x) { bounce(b, t, 0, -1, ev); b.x = -x; } }
       if (!inMouth(w.h, b.x)) { if (b.y > y) { bounce(b, t, 1, 1, ev); b.y = y; } else if (b.y < -y) { bounce(b, t, 1, -1, ev); b.y = -y; } }
       // خلف الجيب: يُعدّ داخلاً في أقرب جيب
       if (Math.abs(b.x) > t.W / 2 + 0.6 || Math.abs(b.y) > t.H / 2 + 0.6) {
-        let best = t.pockets[0];
-        for (const p of t.pockets) if ((b.x - p.x) ** 2 + (b.y - p.y) ** 2 < (b.x - best.x) ** 2 + (b.y - best.y) ** 2) best = p;
+        let best = pk[0];
+        for (const p of pk) if ((b.x - p.x) ** 2 + (b.y - p.y) ** 2 < (b.x - best.x) ** 2 + (b.y - best.y) ** 2) best = p;
         return pot(b, best, ev);
       }
       return;
@@ -123,10 +129,10 @@ function edges(b, t, ev) {
 }
 
 /* هل الحجر عند فوهة جيب؟ (نفس شروط الفوهات المستعملة في edges تماماً) */
-function atMouth(t, b) {
+function atMouth(t, b, pk = t.pockets) {
   const hx = t.W / 2, hy = t.H / 2, ax = Math.abs(b.x), ay = Math.abs(b.y);
   if (t.type === 'carrom') {
-    if (!t.giant) return false;
+    if (!t.giant || !pk.length) return false;
     const w = pocketWalls(t);
     return (ax >= hx - b.r - 1e-9 && inMouth(w.v, b.y)) || (ay >= hy - b.r - 1e-9 && inMouth(w.h, b.x));
   }
@@ -135,12 +141,12 @@ function atMouth(t, b) {
   const mouthX = ay > hy - t.mouthC;
   return (ay >= hy - b.r - 1e-9 && mouthY) || (ax >= hx - b.r - 1e-9 && mouthX);
 }
-const nearestPocket = (t, b) => { let best = t.pockets[0]; for (const p of t.pockets) if ((b.x - p.x) ** 2 + (b.y - p.y) ** 2 < (b.x - best.x) ** 2 + (b.y - best.y) ** 2) best = p; return best; };
+const nearestPocket = (t, b, pk = t.pockets) => { let best = pk[0]; for (const p of pk) if ((b.x - p.x) ** 2 + (b.y - p.y) ** 2 < (b.x - best.x) ** 2 + (b.y - best.y) ** 2) best = p; return best; };
 
 /* شبكة أمان: لا يستقر حجر خارج سطح اللعب مهما حدث (دفع تصادم، سرعة عالية، خطأ عدد).
    لا تمس الحركة الطبيعية: لا تتدخل إلا إذا كان الحجر خارج الحافة فعلاً، وما دام في فوهة جيب يُترك يدخل
    كما هو، فتبقى فيزياء الكيرم الكلاسيكي والبلياردو ونتائجهما كما هي بالضبط */
-export function contain(b, t, ev) {
+export function contain(b, t, ev, pk = t.pockets) {
   if (!b.on) return;
   // قيمة غير صالحة: يُعاد الحجر إلى مركز اللوح ساكناً بدل أن يختفي
   if (!Number.isFinite(b.x) || !Number.isFinite(b.y) || !Number.isFinite(b.r) || !(b.r > 0)) {
@@ -160,11 +166,11 @@ export function contain(b, t, ev) {
   const out = b.x > mx + tol || b.x < -mx - tol || b.y > my + tol || b.y < -my - tol;
   if (!out) return;
   // داخل جيب: يُدخل بالشرط نفسه المستعمل أثناء الحركة
-  for (const p of t.pockets) if ((b.x - p.x) ** 2 + (b.y - p.y) ** 2 < p.r * p.r) return pot(b, p, ev || []);
+  for (const p of pk) if ((b.x - p.x) ** 2 + (b.y - p.y) ** 2 < p.r * p.r) return pot(b, p, ev || []);
   // في فوهة جيب: إن تجاوز الحافة بهامش الجيوب يُعدّ داخلاً في أقرب جيب، وإلا يُترك ليدخل بنفسه
-  if (atMouth(t, b)) {
+  if (atMouth(t, b, pk)) {
     const far = Math.abs(b.x) > t.W / 2 + 0.6 || Math.abs(b.y) > t.H / 2 + 0.6;
-    if (far) return pot(b, nearestPocket(t, b), ev || []);
+    if (far) return pot(b, nearestPocket(t, b, pk), ev || []);
     return;
   }
   // خارج اللعب وليس في فوهة: يُعاد إلى سطح اللعب ساكناً في هذا الاتجاه
@@ -175,13 +181,17 @@ export function contain(b, t, ev) {
   if (ev) ev.push({ t: 'fix', a: b.id });
 }
 
-export function step(balls, t, ev) {
+export function step(balls, t, ev, opts) {
+  /* خيارات ROYAL MARBLE: الحلقة الحقيقية المفتوحة (annulus) والجيوب اختيارية. غياب opts = بلا أي تغيير لأي طور آخر،
+     وعلى طاولة فيها ring تكون الحلقة مفعّلة افتراضياً ولا تُطفأ إلا بـ annulus:false صراحة */
+  const annulus = !!(t.ring && opts?.annulus !== false);
+  const pk = opts?.pockets === false ? [] : t.pockets;
   let moving = false;
   for (const b of balls) {
     if (!b.on || (!b.vx && !b.vy && !b.sx && !b.sy)) continue;
     friction(b, t, DT);
     b.x += b.vx * DT; b.y += b.vy * DT;
-    edges(b, t, ev);
+    edges(b, t, ev, pk);
     if (b.on && (b.vx || b.vy || b.sx || b.sy)) moving = true;
   }
   for (let i = 0; i < balls.length; i++) {
@@ -190,6 +200,7 @@ export function step(balls, t, ev) {
     for (let j = i + 1; j < balls.length; j++) {
       const b = balls[j];
       if (!b.on) continue;
+      if (annulus && (a.kind === 's' || b.kind === 's')) continue; // المضرب الحلقي يُعالج في مرحلته الخاصة أدناه
       const dx = b.x - a.x, dy = b.y - a.y, min = a.r + b.r, d2 = dx * dx + dy * dy;
       if (d2 >= min * min) continue;
       const d = Math.sqrt(d2) || 0.001, nx = dx / d, ny = dy / d;
@@ -205,15 +216,36 @@ export function step(balls, t, ev) {
       moving = true;
     }
   }
+  if (annulus) {
+    /* تصادم الحلقة المضرب مع الأقراص على شريطها الحقيقي: خارجي عند Ro، وداخلي عند Ri.
+       القرص حر تماماً داخل الفتحة ما دام d < Ri - r، ولا يمسّه المضرب ولا يدفعه هناك */
+    const s = balls.find((b) => b.kind === 's'), { ro, ri, rm } = t.ring;
+    if (s && s.on) for (const c of balls) {
+      if (c === s || !c.on) continue;
+      const dx = c.x - s.x, dy = c.y - s.y, d = Math.hypot(dx, dy);
+      if (d < 1e-9 || d < ri - c.r || d > ro + c.r) continue;
+      const nx = dx / d, ny = dy / d, outer = d >= rm, target = outer ? ro + c.r : ri - c.r;
+      c.x = s.x + nx * target; c.y = s.y + ny * target;
+      const u = (c.vx - s.vx) * nx + (c.vy - s.vy) * ny, closing = outer ? -u : u;
+      if (closing <= 0) continue;
+      const J = ((1 + t.ballE) * closing) / (1 / c.m + 1 / s.m), cx = outer ? nx : -nx, cy = outer ? ny : -ny;
+      c.vx += (J / c.m) * cx; c.vy += (J / c.m) * cy;
+      s.vx -= (J / s.m) * cx; s.vy -= (J / s.m) * cy;
+      if (!t.slide) { c.sx = c.vx; c.sy = c.vy; s.sx = s.vx; s.sy = s.vy; }
+      ev.push({ t: 'hit', a: s.id, b: c.id, ring: outer ? 'outer' : 'inner', v: closing });
+      moving = true;
+    }
+  }
   // احتواء الجميع: الدفع بين الأحجار قد يزيح حجراً ساكناً إلى خارج الحافة
-  for (const b of balls) if (b.on) contain(b, t, ev);
+  for (const b of balls) if (b.on) contain(b, t, ev, pk);
   return moving;
 }
 
-export function simulate(balls, t, maxSeconds = 14) {
+export function simulate(balls, t, maxSeconds = 14, opts) {
   const ev = [];
-  for (let i = 0, n = maxSeconds / DT; i < n; i++) if (!step(balls, t, ev)) break;
+  for (let i = 0, n = maxSeconds / DT; i < n; i++) if (!step(balls, t, ev, opts)) break;
   for (const b of balls) b.vx = b.vy = b.sx = b.sy = b.z = 0;
-  for (const b of balls) contain(b, t, ev); // ضمان أخير: لا حجر خارج اللوح عند انتهاء الضربة
+  const pk = opts?.pockets === false ? [] : t.pockets;
+  for (const b of balls) contain(b, t, ev, pk); // ضمان أخير: لا حجر خارج اللوح عند انتهاء الضربة
   return ev;
 }

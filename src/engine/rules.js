@@ -50,7 +50,7 @@ function carromBalls(queen) {
 }
 
 /* config: {game:'carrom'|'8ball'|'9ball', variant, players:[{name, ai}], seed} */
-export function newMatch({ game, variant = 'classic', players, seed = 1, level = null }) {
+export function newMatch({ game, variant = 'classic', players, seed = 1, level = null, royalOpts = null }) {
   const rand = rng(seed);
   const m = { game, variant, players, turn: 0, score: [0, 0], groups: null, over: null, shots: 0, hand: false, breaking: true, queen: null, msg: null, level, balls: [] };
   if (variant === 'challenge') {
@@ -62,6 +62,9 @@ export function newMatch({ game, variant = 'classic', players, seed = 1, level =
     m.balls = RULES[game].layout(TABLES[game]).map((c, i) => ball(i + 1, c.kind, c.x * TR, c.y * TR, TR, TABLES[game].coinM));
     m.opening = REGIONS[game].rules.breakShots; // ضربات الافتتاح المتبقية
     m.due = [0, 0]; m.bonus = [0, 0];
+    /* خيارات رويال ماربل: الفيزياء الحلقية مفعّلة افتراضياً. «دون جيوب» للتدريب الحر فقط (ساحة رماية بلا فوز)،
+       فالمباراة التنافسية بلا جيوب لا يمكن أن تنتهي بإدخال الأقراص؛ لذا تُفرض الجيوب في أي متغير آخر */
+    if (game === 'royalmarble') m.royalOpts = { annulus: royalOpts?.annulus !== false, pockets: variant === 'practice' ? royalOpts?.pockets !== false : true };
   } else if (game === 'carrom') {
     m.balls = carromBalls(variant === 'classic' || variant === 'freestyle');
     if (variant === 'practice') m.balls = carromBalls(true);
@@ -379,6 +382,6 @@ function judgeRegion(m, { potted, scratched, t }) {
 
 export function play(m, shot, stats) {
   strike(m, shot, stats);
-  const ev = simulate(m.balls, tableOf(m));
+  const ev = simulate(m.balls, tableOf(m), 14, m.royalOpts);
   return { ev, ...judge(m, ev) };
 }
