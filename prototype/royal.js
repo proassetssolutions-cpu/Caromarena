@@ -10,7 +10,15 @@ const T = giant({ id: 'royalproto', R: 2.2, W: 52, H: 36, striker: 2.6, mass: 1,
 const R = T.R, W2 = T.W / 2, H2 = T.H / 2;
 
 const canvas = document.getElementById('c');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); }
+catch (err) {
+  const d = document.createElement('div');
+  d.style.cssText = 'position:fixed;inset:0;display:flex;align-items:center;justify-content:center;color:#ffe9b0;background:#140c05;font-family:system-ui,sans-serif;font-size:18px;text-align:center;padding:24px;z-index:99';
+  d.textContent = 'المتصفح لا يدعم WebGL اللازم لعرض النموذج الأولي. جرّب متصفحاً أحدث.';
+  (document.body || document.documentElement).appendChild(d);
+  throw err;
+}
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene();
@@ -173,6 +181,13 @@ function setPockets(on) {
   pocketsOn = !!on;
   pocketGroup.visible = pocketsOn;
   noPocketGroup.visible = !pocketsOn;
+  updState();
+}
+function updState(flickSpeed) {
+  const el = document.getElementById('stateLine');
+  if (!el) return;
+  if (flickSpeed !== undefined) updState.last = flickSpeed;
+  el.textContent = `فيزياء حلقية: ${annulusOn ? 'تعمل' : 'إيقاف'} · الوضع: ${pocketsOn ? 'مع جيوب' : 'دون جيوب'} · سرعة آخر إفلات: ${updState.last ?? '—'}`;
 }
 // جسم الطاولة والأرجل والأرضية
 scene.add(box(T.W + fw * 1.7, 6.5, T.H + fw * 1.7, std({ color: '#331a0d', roughness: 0.62 }), 0, -3.4, 0));
@@ -367,6 +382,7 @@ function setAnnulus(v) {
   annulusOn = !!v;
   const btn = document.getElementById('annulusBtn');
   if (btn) btn.textContent = annulusOn ? 'فيزياء حلقية: تعمل' : 'فيزياء حلقية: إيقاف';
+  updState();
 }
 let dragging = false, dragTarget = null, dragOffset = { x: 0, y: 0 }, dragSamples = [];
 const raycaster = new THREE.Raycaster(), ndc = new THREE.Vector2();
@@ -437,6 +453,7 @@ function endDrag() {
           const sp = Math.hypot(vx, vy);
           if (sp > T.max) { vx *= T.max / sp; vy *= T.max / sp; }
           s.vx = vx; s.vy = vy; s.sx = vx; s.sy = vy;
+          updState(Math.round(Math.hypot(vx, vy)) + ' cm/s');
         }
       }
     }
@@ -453,7 +470,7 @@ function loop(now) {
     const ds = balls.find((b) => b.kind === 's');
     if (ds && ds.on) {
       const mvx = dragTarget.x - ds.x, mvy = dragTarget.y - ds.y, md = Math.hypot(mvx, mvy);
-      if (md > 0) { const k = Math.min(0.65, 2.2 / md); ds.x += mvx * k; ds.y += mvy * k; }
+      if (md > 0) { const k = Math.min(1 - Math.exp(-dt * 30), Math.min(140 * dt, 2.8) / md); ds.x += mvx * k; ds.y += mvy * k; }
       ds.vx = ds.vy = 0;
       for (const c of balls) {
         if (c === ds || !c.on) continue;
@@ -490,7 +507,7 @@ document.getElementById('pocketsOnBtn')?.addEventListener('click', () => setPock
 document.getElementById('pocketsOffBtn')?.addEventListener('click', () => setPockets(false));
 document.getElementById('annulusBtn')?.addEventListener('click', () => setAnnulus(!annulusOn));
 
-resize(); reset(); setCam('seated');
+resize(); reset(); setCam('seated'); updState();
 requestAnimationFrame(loop);
 window.__royal = {
   ready: true, T, TNoPockets, setCam, shoot, reset, setPockets, setAnnulus, camera,

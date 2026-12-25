@@ -2,19 +2,24 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#140c05">
 <title>ROYAL MARBLE CARROM — نموذج أولي (غير مدمج)</title>
 <style>
-  html, body { margin: 0; height: 100%; overflow: hidden; background: #0f0d0b; font-family: system-ui, Tahoma, sans-serif; }
-  canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+  html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; background: #0f0d0b; font-family: system-ui, Tahoma, sans-serif; }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
   .bar { position: fixed; bottom: 10px; inset-inline: 0; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; pointer-events: none; }
   .bar button { pointer-events: auto; cursor: pointer; border: 1px solid #c99a46; background: rgba(24,16,8,.85); color: #ffe9b0; border-radius: 10px; padding: 8px 14px; font-size: 14px; }
   .bar button.gold { background: linear-gradient(#ffe58a,#e8a01a); color: #3a1a00; font-weight: 700; }
+  .bar button:active { transform: scale(0.96); }
   .tag { position: fixed; top: 10px; inset-inline-start: 12px; color: #ffd76a; background: rgba(20,12,4,.7); padding: 6px 12px; border-radius: 10px; border: 1px solid #c99a46; font-size: 13px; }
 </style>
 </head>
 <body>
-<div class="tag">ROYAL MARBLE CARROM — نموذج أولي للمراجعة (غير مدمج في اللعبة)</div>
+<div class="tag">ROYAL MARBLE CARROM — نموذج أولي للمراجعة (غير مدمج في اللعبة)
+  <div style="color:#e8d9ae;font-size:12px;margin-top:3px">اسحب الحلقة بإصبعك أو المؤشر ثم أفلت بسرعة لضربها</div>
+  <div id="stateLine" style="color:#b7a06a;font-size:12px;margin-top:2px">فيزياء حلقية: إيقاف · مع جيوب · سرعة آخر إفلات: —</div>
+</div>
 <canvas id="c"></canvas>
 <div class="bar">
   <button data-cam="top">أعلى مباشرة</button>

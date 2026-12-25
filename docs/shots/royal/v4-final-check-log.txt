@@ -1,0 +1,8 @@
+DEV prime: true
+DEV flick: {"vx":32.9,"vy":-95.4,"speed":100.9,"state":"فيزياء حلقية: تعمل · الوضع: مع جيوب · سرعة آخر إفلات: 101 cm/s"}
+DEV pocketsOff state: فيزياء حلقية: تعمل · الوضع: دون جيوب · سرعة آخر إفلات: 101 cm/s
+STANDALONE prime: true
+STANDALONE annulus outer check: {"maxCoinSpeed":125.7,"coinX":22.6,"ringSpeedEnd":0}
+STANDALONE flick: {"vx":0,"vy":0,"speed":0,"state":"فيزياء حلقية: تعمل · الوضع: مع جيوب · سرعة آخر إفلات: —"}
+STANDALONE pocketsOff state: فيزياء حلقية: تعمل · الوضع: دون جيوب · سرعة آخر إفلات: —
+ERRORS dev: [] standalone: []
