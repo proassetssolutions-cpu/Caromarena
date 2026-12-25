@@ -18,7 +18,7 @@ export const seatSpot = (t, seat, side, u) => seatFns[seat](t, side, u);
 /* اتجاه النظر من كل مقعد: الكاميرا تجلس عند هذا الاتجاه من المركز (0 خلف اللاعب الأول في h: جهة +y) */
 export const SEAT_YAW = { h: [0, Math.PI, -Math.PI / 2, Math.PI / 2], v: [Math.PI / 2, -Math.PI / 2, Math.PI, 0] };
 
-/* تشكيلات البداية (الإحداثيات بوحدة قطر القرص، والقرص نصف قطره 0.5) */
+/* تشكيلات البداية: الإحداثيات بوحدة نصف قطر القرص (نصف قطر القرص فيها 1)، مثل بقية مقاسات الطاولة */
 const ring = (n, gap, off) => { const rad = gap / (2 * Math.sin(Math.PI / n)); return Array.from({ length: n }, (_, i) => { const a = off + (i / n) * Math.PI * 2; return { x: Math.cos(a) * rad, y: Math.sin(a) * rad }; }); };
 const off = (list, x0, y0) => list.map((c) => ({ ...c, x: c.x + x0, y: c.y + y0 }));
 
@@ -28,7 +28,8 @@ export const REGIONS = {
     name: T('الكيرم الباكستاني الملكي', 'Pakistani Royal Carrom'), short: T('باكستاني', 'Pakistani'),
     about: T('لوح ضخم بسطح رخامي أخضر داكن فوق منضدة، وأقراص كبيرة وخطوط هندسية بيضاء، كما في صور المرجع.', 'A large dark green marble slab on a counter, large coins and white geometric lines, as in the reference photo.'),
     dimensions: T('لوح مربع فوق منضدة، عرضه نحو ١٨ قطر قرص وطوله نحو ٢١ قطراً (القياس الحقيقي بالسنتيمتر غير مؤكد بعد)، والقرص الكبير نحو ٧–٨ سم، والمضرب أكبر من قرص اللاعب، وجيب دائري في كل زاوية، وخط الرمي قريب من الحافة.', 'A square slab on a counter, about 18 coin diameters wide and 21 deep (the true size in centimetres is not yet confirmed), large coins of about 7–8 cm, a striker larger than the coins, a round pocket in each corner and a shot line close to the edge.'),
-    /* W و H بوحدة قطر القرص؛ line بعد خط الرمي عن المركز؛ baseX نصف مداه؛ كلها قابلة للضبط */
+    /* كل المقاسات بوحدة نصف قطر القرص: W و H عرض سطح اللعب وطوله، base بعد خط الرمي عن المركز، baseX نصف مداه،
+       striker نسبة نصف قطر المضرب، pocket نسبة نصف قطر الجيب، rail و depth سماكة الإطار وعمقه. كلها قابلة للضبط */
     table: { aspect: 1, R: 3.2, W: 18, H: 21, striker: 1.3, mass: 1, strikerM: 3.2, pocket: 1.45, corner: 1.2, base: 5.4, baseX: 7.2, rail: 2.6, depth: 1.05, seat: 'h', ink: 'frame', roll: 25, ballE: 0.88, railE: 0.66, max: 112 },
     look: { face: '#17382c', vein: '#8fb3a0', ink: '#efe9d6', frame: '#3a2416', rim: '#101312', w: '#ece7da', b: '#0f1012', q: '#c81f2c', qRing: '#e9c46a', sw: '#f1ece0', sb: '#2a2c2f', stri: '#3a3d41', striRing: '#e8b85a' },
     pieces: T('ثلاثة أقراص بيضاء وثلاثة سوداء وملكة حمراء في الوسط، ومضرب تقليدي كبير.', 'Three white coins, three black and a red queen in the centre, and a large traditional striker.'),
@@ -95,10 +96,10 @@ export const RULES = {
     },
   },
   iranian: {
-    /* صفّان متقابلان من تسعة على امتداد طول اللوح */
+    /* صفّان متقابلان من تسعة على امتداد طول اللوح: المسافة بين مركزي قرصين متجاورين 2.04 من أنصاف الأقطار (أي أكثر من قطر بقليل) */
     layout() {
-      const out = [], d = 1.04;
-      for (let i = 0; i < 9; i++) { const y = (i - 4) * d * 1.02; out.push({ kind: 'w', x: -d, y }, { kind: 'b', x: d, y }); }
+      const out = [], dx = 1.04, dy = 2.04;
+      for (let i = 0; i < 9; i++) { const y = (i - 4) * dy; out.push({ kind: 'w', x: -dx, y }, { kind: 'b', x: dx, y }); }
       return out;
     },
   },

@@ -122,6 +122,59 @@ function edges(b, t, ev) {
   if (b.y > y) { bounce(b, t, 1, 1, ev); b.y = y; } else if (b.y < -y) { bounce(b, t, 1, -1, ev); b.y = -y; }
 }
 
+/* هل الحجر عند فوهة جيب؟ (نفس شروط الفوهات المستعملة في edges تماماً) */
+function atMouth(t, b) {
+  const hx = t.W / 2, hy = t.H / 2, ax = Math.abs(b.x), ay = Math.abs(b.y);
+  if (t.type === 'carrom') {
+    if (!t.giant) return false;
+    const w = pocketWalls(t);
+    return (ax >= hx - b.r - 1e-9 && inMouth(w.v, b.y)) || (ay >= hy - b.r - 1e-9 && inMouth(w.h, b.x));
+  }
+  // بلياردو: فتحة في الحافة الأفقية عند هذا x، وفتحة في الحافة الرأسية عند هذا y
+  const mouthY = ax > hx - t.mouthC || ax < t.mouthS;
+  const mouthX = ay > hy - t.mouthC;
+  return (ay >= hy - b.r - 1e-9 && mouthY) || (ax >= hx - b.r - 1e-9 && mouthX);
+}
+const nearestPocket = (t, b) => { let best = t.pockets[0]; for (const p of t.pockets) if ((b.x - p.x) ** 2 + (b.y - p.y) ** 2 < (b.x - best.x) ** 2 + (b.y - best.y) ** 2) best = p; return best; };
+
+/* شبكة أمان: لا يستقر حجر خارج سطح اللعب مهما حدث (دفع تصادم، سرعة عالية، خطأ عدد).
+   لا تمس الحركة الطبيعية: لا تتدخل إلا إذا كان الحجر خارج الحافة فعلاً، وما دام في فوهة جيب يُترك يدخل
+   كما هو، فتبقى فيزياء الكيرم الكلاسيكي والبلياردو ونتائجهما كما هي بالضبط */
+export function contain(b, t, ev) {
+  if (!b.on) return;
+  // قيمة غير صالحة: يُعاد الحجر إلى مركز اللوح ساكناً بدل أن يختفي
+  if (!Number.isFinite(b.x) || !Number.isFinite(b.y) || !Number.isFinite(b.r) || !(b.r > 0)) {
+    b.x = Number.isFinite(b.x) ? b.x : 0; b.y = Number.isFinite(b.y) ? b.y : 0;
+    if (!Number.isFinite(b.r) || !(b.r > 0)) b.r = t.R;
+    b.vx = b.vy = b.sx = b.sy = b.z = 0;
+    if (ev) ev.push({ t: 'fix', a: b.id });
+    return;
+  }
+  const mx = t.W / 2 - b.r, my = t.H / 2 - b.r;
+  /* هامش تسامح: الدفع المجهري بين الأحجار في محلّل التصادمات قد يزيح حجراً جزءاً من الألف من السنتيمتر،
+     وهذا جزء من الفيزياء الطبيعية ولا يُلمس. الشبكة لا تعمل إلا عند خروج حقيقي عن سطح اللعب */
+  /* على اللوح الضخم تتدخل الشبكة عند أي خروج حقيقي. أما الكيرم الكلاسيكي والبلياردو فلهما منطق جيوب خاص
+     يعمل أثناء الحركة، فتؤخَّر الشبكة إلى ما بعد نصف قطر الحجر كاملاً: لا تلمس كرة في طريقها إلى جيب،
+     ولا تتدخل إلا إذا أفلتت كرة فعلاً من الطاولة (شبكة طوارئ أخيرة) */
+  const tol = t.giant ? Math.max(0.05, b.r * 0.06) : Math.max(0.05, b.r * 0.06) + t.R * 1.2;
+  const out = b.x > mx + tol || b.x < -mx - tol || b.y > my + tol || b.y < -my - tol;
+  if (!out) return;
+  // داخل جيب: يُدخل بالشرط نفسه المستعمل أثناء الحركة
+  for (const p of t.pockets) if ((b.x - p.x) ** 2 + (b.y - p.y) ** 2 < p.r * p.r) return pot(b, p, ev || []);
+  // في فوهة جيب: إن تجاوز الحافة بهامش الجيوب يُعدّ داخلاً في أقرب جيب، وإلا يُترك ليدخل بنفسه
+  if (atMouth(t, b)) {
+    const far = Math.abs(b.x) > t.W / 2 + 0.6 || Math.abs(b.y) > t.H / 2 + 0.6;
+    if (far) return pot(b, nearestPocket(t, b), ev || []);
+    return;
+  }
+  // خارج اللعب وليس في فوهة: يُعاد إلى سطح اللعب ساكناً في هذا الاتجاه
+  if (b.x > mx) { b.x = mx; if (b.vx > 0) b.vx = 0; if (b.sx > 0) b.sx = 0; }
+  else if (b.x < -mx) { b.x = -mx; if (b.vx < 0) b.vx = 0; if (b.sx < 0) b.sx = 0; }
+  if (b.y > my) { b.y = my; if (b.vy > 0) b.vy = 0; if (b.sy > 0) b.sy = 0; }
+  else if (b.y < -my) { b.y = -my; if (b.vy < 0) b.vy = 0; if (b.sy < 0) b.sy = 0; }
+  if (ev) ev.push({ t: 'fix', a: b.id });
+}
+
 export function step(balls, t, ev) {
   let moving = false;
   for (const b of balls) {
@@ -152,6 +205,8 @@ export function step(balls, t, ev) {
       moving = true;
     }
   }
+  // احتواء الجميع: الدفع بين الأحجار قد يزيح حجراً ساكناً إلى خارج الحافة
+  for (const b of balls) if (b.on) contain(b, t, ev);
   return moving;
 }
 
@@ -159,5 +214,6 @@ export function simulate(balls, t, maxSeconds = 14) {
   const ev = [];
   for (let i = 0, n = maxSeconds / DT; i < n; i++) if (!step(balls, t, ev)) break;
   for (const b of balls) b.vx = b.vy = b.sx = b.sy = b.z = 0;
+  for (const b of balls) contain(b, t, ev); // ضمان أخير: لا حجر خارج اللوح عند انتهاء الضربة
   return ev;
 }

@@ -13,7 +13,18 @@ export const aimIn = (m, t) => { const [x, y] = strikerAt(m, t), b = m.balls.fil
 
 export const rng = (seed) => () => { seed = (seed + 0x6d2b79f5) | 0; let x = Math.imul(seed ^ (seed >>> 15), 1 | seed); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
 export const tableOf = (m) => TABLES[m.game] || TABLES.pool;
-export const clone = (m) => ({ ...m, balls: m.balls.map((b) => ({ ...b })), score: [...m.score], groups: m.groups && [...m.groups] });
+/* نسخة مستقلة تماماً من حالة المباراة: كل ما يغيّره الحكم يُنسخ بالقيمة لا بالمرجع،
+   وإلا فإن تجارب الكمبيوتر الوهمية (clone ثم judge) كانت تعدّل نقاط وعقوبات المباراة الحقيقية */
+export const clone = (m) => ({
+  ...m,
+  balls: m.balls.map((b) => ({ ...b })),
+  score: [...m.score],
+  groups: m.groups && [...m.groups],
+  colours: m.colours ? [...m.colours] : m.colours,
+  due: m.due ? [...m.due] : m.due,
+  bonus: m.bonus ? [...m.bonus] : m.bonus,
+  over: m.over ? { ...m.over } : m.over,
+});
 export const team = (m, p = m.turn) => p % 2;
 
 const R = TABLES.pool.R;
@@ -46,7 +57,9 @@ export function newMatch({ game, variant = 'classic', players, seed = 1, level =
     m.breaking = false; m.balls = levelBalls(level);
     m.hand = false;
   } else if (REGIONS[game]) {
-    m.balls = RULES[game].layout(TABLES[game]).map((c, i) => ball(i + 1, c.kind, c.x, c.y, TABLES[game].R, TABLES[game].coinM));
+    /* التوزيع مكتوب بوحدة نصف قطر القرص (نصف قطر القرص فيه 1)، كبقية مقاسات الطاولة، فيُحوَّل إلى سنتيمتر بضربه في نصف القطر */
+    const TR = TABLES[game].R;
+    m.balls = RULES[game].layout(TABLES[game]).map((c, i) => ball(i + 1, c.kind, c.x * TR, c.y * TR, TR, TABLES[game].coinM));
     m.opening = REGIONS[game].rules.breakShots; // ضربات الافتتاح المتبقية
     m.due = [0, 0]; m.bonus = [0, 0];
   } else if (game === 'carrom') {
