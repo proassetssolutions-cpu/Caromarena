@@ -1,0 +1,20 @@
+
+=== A: OUTER edge - ring slides right into a stationary coin outside ===
+events(1): [{"t":0.202,"type":"OUTER edge","coinSpeed":114.4,"ringSpeed":46.4}]
+final: ring=(34.6,0.0) v=46.4 | coin=(69.6,0.0) v=114.4
+
+=== B: INNER edge - coin centred inside the hole, ring slides right and catches it from behind ===
+events(4): [{"t":0.032,"type":"INNER edge","coinSpeed":85.8,"ringSpeed":34.8},{"t":0.103,"type":"INNER edge","coinSpeed":12.9,"ringSpeed":56.2},{"t":0.188,"type":"INNER edge","coinSpeed":74.8,"ringSpeed":38},{"t":0.288,"type":"INNER edge","coinSpeed":22.2,"ringSpeed":53.5}]
+final: ring=(16.3,0.0) v=53.5 | coin=(16.2,0.0) v=22.2
+min clearance inside hole before contact: 0.02 cm (provisional units)
+
+=== C: FREE INSIDE hole - coin coasting inside with the same velocity as the ring ===
+events(0): []
+final: ring=(90.0,0.0) v=60.0 | coin=(91.0,0.0) v=60.0
+min clearance inside hole before contact: 0.82 cm (provisional units)
+
+CHECKS:
+A first event is OUTER: true
+B first event is INNER at ~0.030s (gap Ri-r=1.82cm at 60cm/s): true t=0.032
+C zero events while coasting inside hole: true
+Note: in B the coin then rattles between inner rims (physical for an isolated ring); a hand pushing the ring would differ. Disc-model physics cannot reproduce B/C distinction.

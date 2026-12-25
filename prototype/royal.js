@@ -36,35 +36,37 @@ function faceTexture() {
   return tex(w, h, (g) => {
     const rnd = seeded(31);
     const X = (v) => (v + W2) * k, Y = (v) => (v + H2) * k;
+    // سيراميك أخضر مصقول (قرار المالك — ليس رخاماً): بلاطات كبيرة 4×3 بدرجات هادئة لكل بلاطة،
+    // سحب زجاجية خفيفة داخل البلاطة بلا عروق رخامية، وفواصل غائرة واضحة لكن أنيقة. السطح الفيزيائي يبقى مستوياً.
     g.fillStyle = '#173b2d'; g.fillRect(0, 0, w, h);
-    // تموجات حجرية كبيرة بدرجات الأخضر والرمادي
-    const tones = ['#1d4636', '#123026', '#20503c', '#2a5a44', '#1a3a30', '#26443a'];
-    for (let i = 0; i < 520; i++) {
-      g.fillStyle = tones[i % tones.length]; g.globalAlpha = 0.05 + rnd() * 0.09;
-      g.beginPath(); g.ellipse(rnd() * w, rnd() * h, 30 + rnd() * 190, 16 + rnd() * 90, rnd() * Math.PI, 0, 7); g.fill();
+    const tileTones = ['#1b4a38', '#174434', '#1d5040', '#153d2f', '#1a4735', '#194234', '#1c4c39', '#164034'];
+    const tCols = 4, tRows = 3, cw = w / tCols, ch = h / tRows;
+    for (let ty2 = 0; ty2 < tRows; ty2++) for (let tx2 = 0; tx2 < tCols; tx2++) {
+      g.fillStyle = tileTones[(tx2 * 3 + ty2 * 5 + ((tx2 + ty2) % 2)) % tileTones.length];
+      g.fillRect(tx2 * cw, ty2 * ch, cw + 1, ch + 1);
+    }
+    // سحب لونية زجاجية ناعمة داخل حدود كل بلاطة
+    const cloudTones = ['#2a6a4e', '#0f2e22', '#22604a', '#2f7355'];
+    for (let i = 0; i < 340; i++) {
+      const tx2 = Math.floor(rnd() * tCols), ty2 = Math.floor(rnd() * tRows);
+      g.fillStyle = cloudTones[i % cloudTones.length]; g.globalAlpha = 0.05 + rnd() * 0.07;
+      g.beginPath();
+      g.ellipse(tx2 * cw + rnd() * cw, ty2 * ch + rnd() * ch, 24 + rnd() * 120, 12 + rnd() * 60, rnd() * Math.PI, 0, 7);
+      g.fill();
     }
     g.globalAlpha = 1;
-    // عروق فاتحة متعرجة بزوايا عشوائية (كالرخام الأخضر في المرجع) — مشية عشوائية لا موجات أفقية منتظمة
-    for (let i = 0; i < 34; i++) {
-      const light = i % 4 !== 0;
-      g.strokeStyle = light ? `rgba(214,228,214,${0.07 + rnd() * 0.15})` : `rgba(6,18,12,${0.12 + rnd() * 0.15})`;
-      g.lineWidth = 0.7 + rnd() * rnd() * 3.0;
-      let x = rnd() * w, y = rnd() * h, a = rnd() * Math.PI * 2;
-      g.beginPath(); g.moveTo(x, y);
-      for (let sLine = 0; sLine < 26; sLine++) {
-        a += (rnd() - 0.5) * 0.55;
-        x += Math.cos(a) * (22 + rnd() * 30); y += Math.sin(a) * (22 + rnd() * 30);
-        g.lineTo(x, y);
-        if (x < -30 || x > w + 30 || y < -30 || y > h + 30) break;
-      }
-      g.stroke();
+    // رذاذ معدني خفيف جداً داخل التزجيج
+    for (let i = 0; i < 2400; i++) {
+      g.fillStyle = rnd() < 0.5 ? 'rgba(220,245,230,.05)' : 'rgba(3,12,8,.06)';
+      g.fillRect(rnd() * w, rnd() * h, 1.6, 1.6);
     }
-    // فواصل بلاطات سيراميك خفيفة جداً (ألواح كبيرة) — قابلة للتعديل
-    g.strokeStyle = 'rgba(0,0,0,.27)'; g.lineWidth = 1.8;
-    for (const fx of [1 / 3, 2 / 3]) { g.beginPath(); g.moveTo(w * fx, 0); g.lineTo(w * fx, h); g.stroke(); }
-    g.beginPath(); g.moveTo(0, h / 2); g.lineTo(w, h / 2); g.stroke();
-    g.strokeStyle = 'rgba(255,255,255,.05)'; g.lineWidth = 1;
-    for (const fx of [1 / 3, 2 / 3]) { g.beginPath(); g.moveTo(w * fx + 2, 0); g.lineTo(w * fx + 2, h); g.stroke(); }
+    // فواصل البلاطات: غائر داكن + لمسة ضوء رفيعة على حافته (واضحة وأنيقة، قابلة للتعديل)
+    g.strokeStyle = 'rgba(3,14,9,.60)'; g.lineWidth = 3.4;
+    for (let i = 1; i < tCols; i++) { g.beginPath(); g.moveTo(i * cw, 0); g.lineTo(i * cw, h); g.stroke(); }
+    for (let i = 1; i < tRows; i++) { g.beginPath(); g.moveTo(0, i * ch); g.lineTo(w, i * ch); g.stroke(); }
+    g.strokeStyle = 'rgba(205,255,225,.14)'; g.lineWidth = 1.1;
+    for (let i = 1; i < tCols; i++) { g.beginPath(); g.moveTo(i * cw + 2.6, 0); g.lineTo(i * cw + 2.6, h); g.stroke(); }
+    for (let i = 1; i < tRows; i++) { g.beginPath(); g.moveTo(0, i * ch + 2.6); g.lineTo(w, i * ch + 2.6); g.stroke(); }
     // لمعة مصقولة قطرية خفيفة
     const gr = g.createLinearGradient(0, h, w, 0);
     gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.42, 'rgba(255,255,255,.055)'); gr.addColorStop(0.58, 'rgba(255,255,255,.055)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
@@ -108,7 +110,7 @@ function faceTexture() {
 
 /* ---------- الطاولة: سيراميك + إطار خشبي عريض + جيوب + برشامات ---------- */
 const face = new THREE.Mesh(new THREE.PlaneGeometry(T.W, T.H),
-  new THREE.MeshPhysicalMaterial({ map: faceTexture(), roughness: 0.37, clearcoat: 0.55, clearcoatRoughness: 0.3, envMapIntensity: 0.72 }));
+  new THREE.MeshPhysicalMaterial({ map: faceTexture(), roughness: 0.3, clearcoat: 0.75, clearcoatRoughness: 0.22, envMapIntensity: 0.9 }));
 face.rotation.x = -Math.PI / 2; face.position.y = 0.04; face.receiveShadow = true; scene.add(face);
 
 const fw = T.rail * R, fh = 4.4; // عرض الإطار وارتفاعه فوق السطح (سم)
@@ -137,15 +139,40 @@ for (const zSide of [-1, 1]) for (const fx of [-0.42, -0.14, 0.14, 0.42]) {
   const rv = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.58, 0.35, 16), darkMetal);
   rv.position.set(fx * T.W, fh - 0.68, zSide * (H2 + fw * 0.34)); rv.castShadow = true; scene.add(rv);
 }
-// الجيوب (مبدئية — وجودها يحتاج تأكيد المالك)
+// الجيوب (مبدئية — وجودها يحتاج تأكيد المالك) في مجموعة قابلة للإخفاء للمقارنة دون جيوب
+const pocketGroup = new THREE.Group(); scene.add(pocketGroup);
 const blackMat = std({ color: '#050403', roughness: 1 });
 for (const p of T.pockets) {
   const hole = new THREE.Mesh(new THREE.CircleGeometry(p.r * 1.04, 36), blackMat);
-  hole.rotation.x = -Math.PI / 2; hole.position.set(p.x, 0.07, p.y); scene.add(hole);
+  hole.rotation.x = -Math.PI / 2; hole.position.set(p.x, 0.07, p.y); pocketGroup.add(hole);
   const wall = new THREE.Mesh(new THREE.CylinderGeometry(p.r * 0.98, p.r * 0.8, 3.4, 28, 1, true), std({ color: '#0a0806', roughness: 0.85, side: THREE.BackSide }));
-  wall.position.set(p.x, -1.6, p.y); scene.add(wall);
+  wall.position.set(p.x, -1.6, p.y); pocketGroup.add(wall);
   const rim = new THREE.Mesh(new THREE.TorusGeometry(p.r * 1.06, 0.42, 10, 44), brass);
-  rim.rotation.x = Math.PI / 2; rim.position.set(p.x, 0.16, p.y); rim.castShadow = true; scene.add(rim);
+  rim.rotation.x = Math.PI / 2; rim.position.set(p.x, 0.16, p.y); rim.castShadow = true; pocketGroup.add(rim);
+}
+/* نسخة دون جيوب (للمقارنة البصرية فقط — ليست تصميماً نهائياً):
+   حشوات زوايا خشبية تغلق فجوة الجيب بين نهايتي الإطار وكتلة الزاوية، بلا فتحات ولا أطواق */
+const noPocketGroup = new THREE.Group(); noPocketGroup.visible = false; scene.add(noPocketGroup);
+for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+  const xRailEnd = W2 - cut, xOuter = W2 + fw * 0.69, zRailEnd = H2 - cut, zOuter = H2 + fw * 0.69;
+  const lenX = xOuter - xRailEnd, lenZ = zOuter - zRailEnd;
+  const depH = fw * 0.84, depV = fw * 0.84;
+  const fh1 = fh - 0.12, fh2 = fh - 0.24;
+  const hFill = box(lenX, fh1, depH, woodMat, sx * (xRailEnd + lenX / 2), fh1 / 2 - 0.7, sz * (H2 + depH / 2));
+  noPocketGroup.add(hFill);
+  const hCap = box(lenX, 0.62, fw * 0.42, woodTop, sx * (xRailEnd + lenX / 2), fh1 - 0.7 + 0.31, sz * (H2 + depH / 2));
+  noPocketGroup.add(hCap);
+  const vFill = box(depV, fh2, lenZ, woodMat, sx * (W2 + depV / 2), fh2 / 2 - 0.7, sz * (zRailEnd + lenZ / 2));
+  noPocketGroup.add(vFill);
+  const vCap = box(fw * 0.42, 0.62, lenZ, woodTop, sx * (W2 + depV / 2), fh2 - 0.7 + 0.31, sz * (zRailEnd + lenZ / 2));
+  noPocketGroup.add(vCap);
+}
+const TNoPockets = { ...T, pockets: [] };
+let pocketsOn = true;
+function setPockets(on) {
+  pocketsOn = !!on;
+  pocketGroup.visible = pocketsOn;
+  noPocketGroup.visible = !pocketsOn;
 }
 // جسم الطاولة والأرجل والأرضية
 scene.add(box(T.W + fw * 1.7, 6.5, T.H + fw * 1.7, std({ color: '#331a0d', roughness: 0.62 }), 0, -3.4, 0));
@@ -244,6 +271,9 @@ function setCam(name) {
     const a = Math.PI / 4 + Number(name.slice(6)) * Math.PI / 2, d = 162, el = 0.68;
     P(Math.cos(a) * d * Math.cos(el), d * Math.sin(el), Math.sin(a) * d * Math.cos(el));
   }
+  else if (name === 'ringTop') P(-8, 36, 29.72, -8, 0, 29.7);
+  else if (name === 'ringSide') P(12, 17, 52, -8, 0.9, 29.7);
+  else if (name === 'ringSideProfile') P(-32, 4.2, 29.7, -8, 0.9, 29.7);
   else if (name === 'closeWood') P(W2 + 30, 52, H2 + 52, W2 - 6, 0, H2 - 6);
   else if (name === 'closeCoins') P(-24, 60, 80, -3, 0, 13);
   applyCam();
@@ -273,7 +303,7 @@ function loop(now) {
     acc += dt;
     ev.length = 0;
     let guard = 0;
-    while (acc >= DT && guard++ < 40) { moving = step(balls, T, ev); acc -= DT; }
+    while (acc >= DT && guard++ < 40) { moving = step(balls, pocketsOn ? T : TNoPockets, ev); acc -= DT; }
     if (guard >= 40) acc = 0;
   }
   syncMeshes(dt);
@@ -291,13 +321,16 @@ addEventListener('resize', resize);
 document.querySelectorAll('[data-cam]').forEach((b) => b.addEventListener('click', () => setCam(b.dataset.cam)));
 document.getElementById('shoot').addEventListener('click', shoot);
 document.getElementById('reset').addEventListener('click', reset);
+document.getElementById('pocketsOnBtn')?.addEventListener('click', () => setPockets(true));
+document.getElementById('pocketsOffBtn')?.addEventListener('click', () => setPockets(false));
 
 resize(); reset(); setCam('seated');
 requestAnimationFrame(loop);
 window.__royal = {
-  ready: true, T, setCam, shoot, reset,
+  ready: true, T, TNoPockets, setCam, shoot, reset, setPockets,
+  get pocketsOn() { return pocketsOn; },
   get balls() { return balls; },
   stopAll() { for (const b of balls) b.vx = b.vy = 0; clipOrbit = false; },
   freeze(v) { frozen = !!v; },
-  stepN(n) { ev.length = 0; let m = false; for (let i = 0; i < n; i++) m = step(balls, T, ev) || m; syncMeshes(0); return m; },
+  stepN(n) { ev.length = 0; let m = false; for (let i = 0; i < n; i++) m = step(balls, pocketsOn ? T : TNoPockets, ev) || m; syncMeshes(0); return m; },
 };
