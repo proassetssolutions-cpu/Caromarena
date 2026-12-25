@@ -1,6 +1,7 @@
 // التقدم والاقتصاد. كل شيء محلي على الجهاز
 import { CUES, STRIKERS, SHOP, byId } from './catalog.js';
 import { rng } from '../engine/rules.js';
+import { REGION_CUPS } from './world.js';
 
 const KEY = 'ucb.save.v1';
 const mem = { v: null };
@@ -10,13 +11,15 @@ export const fresh = () => ({
   owned: { cue: ['cue0'], striker: ['str0'], ptable: ['pt0'], board: ['bd0'], balls: ['bl0'], coins: ['cn0'], effect: ['fx0'], winfx: ['wf0'], avatar: ['av0', 'av1'], frame: ['fr0'] },
   use: { cue: 'cue0', striker: 'str0', ptable: 'pt0', board: 'bd0', balls: 'bl0', coins: 'cn0', effect: 'fx0', winfx: 'wf0' },
   upgrades: {}, login: { day: null, streak: 0 }, missions: { day: null, week: null, d: {}, w: {}, claimed: {} }, ach: {}, chest: { day: null }, cups: {},
-  settings: { lang: 'ar', music: 0.35, sfx: 0.8, quality: 'high' },
+  roomsOwned: ['royal', 'classic', 'pakistani', 'iranian', 'kurdish'], room: { carrom: null, pool: null, regional: null },
+  regStats: {}, regWins: {}, cups: {},
+  settings: { lang: 'ar', music: 0.35, sfx: 0.8, quality: 'high', cam: 'auto', camSens: 1, assist: true, haptics: true, opponent: true },
 });
 export function load() {
   let s = mem.v;
   try { s = JSON.parse(localStorage.getItem(KEY)) || s; } catch { /* محظور */ }
   const f = fresh();
-  return s ? { ...f, ...s, owned: { ...f.owned, ...s.owned }, use: { ...f.use, ...s.use }, settings: { ...f.settings, ...s.settings }, career: { ...f.career, ...s.career } } : f;
+  return s ? { ...f, ...s, owned: { ...f.owned, ...s.owned }, use: { ...f.use, ...s.use }, settings: { ...f.settings, ...s.settings }, career: { ...f.career, ...s.career }, room: { ...f.room, ...s.room }, regStats: { ...s.regStats }, regWins: { ...s.regWins }, roomsOwned: s.roomsOwned || f.roomsOwned } : f;
 }
 export function store(s) { mem.v = s; try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* الذاكرة فقط */ } }
 
@@ -79,6 +82,12 @@ export function claimDaily(s, now = new Date()) {
   const streak = s.login.day === y ? s.login.streak + 1 : 1, prize = DAILY[(streak - 1) % 7];
   return { prize, s: { ...reward(s, prize)[0], login: { day: today(now), streak } } };
 }
+/* سجل كل نمط إقليمي مستقل: فوز وخسارة وأفضل نتيجة، وتصنيف محلي بسيط من النتائج */
+export const REG_RATING = (w, l) => 1000 + 32 * w - 18 * l;
+export function regResult(s, region, won, points) {
+  const r = s.regStats[region] || { w: 0, l: 0, best: 0, games: 0 };
+  return { ...s, regStats: { ...s.regStats, [region]: { w: r.w + (won ? 1 : 0), l: r.l + (won ? 0 : 1), games: r.games + 1, best: Math.max(r.best, won ? points || 0 : 0) } } };
+}
 export const ACHIEVEMENTS = [
   ['first', '🥇', 'أول فوز', 'First Win', (s) => s.wins, 1, { coins: 1000 }], ['w25', '🏅', '٢٥ فوزاً', '25 Wins', (s) => s.wins, 25, { gems: 20 }], ['w100', '🏆', '١٠٠ فوز', '100 Wins', (s) => s.wins, 100, { gems: 80 }],
   ['p100', '🎯', 'مئة كرة', '100 Pots', (s) => s.pots, 100, { coins: 3000 }], ['p1000', '💥', 'ألف كرة', '1000 Pots', (s) => s.pots, 1000, { gems: 60 }],
@@ -113,7 +122,7 @@ export const CUPS = [
 ];
 export const cupState = (s, c) => (s.cups[c.id]?.period === c.period() ? s.cups[c.id] : { period: c.period(), runs: 0, round: null });
 export function enterCup(s, id, game) {
-  const c = CUPS.find((x) => x.id === id), st = cupState(s, c), cur = c.cur || 'coins';
+  const c = CUPS.find((x) => x.id === id) || REGION_CUPS.find((x) => x.id === id), st = cupState(s, c), cur = c.cur || 'coins';
   if (st.round != null) return s;
   if (st.runs >= c.runs || s[cur] < c.fee) return null;
   return { ...s, [cur]: s[cur] - c.fee, cups: { ...s.cups, [id]: { period: c.period(), runs: st.runs + 1, round: 0, game } } };

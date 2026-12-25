@@ -14,7 +14,7 @@ export function openDb(file) {
     id INTEGER PRIMARY KEY, name TEXT NOT NULL, name_key TEXT NOT NULL UNIQUE,
     token_hash TEXT NOT NULL UNIQUE, avatar INTEGER NOT NULL DEFAULT 0, created INTEGER NOT NULL);
   CREATE TABLE IF NOT EXISTS ratings(
-    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, game TEXT NOT NULL CHECK(game IN ('carrom','billiards')),
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, game TEXT NOT NULL,
     rating INTEGER NOT NULL, games INTEGER NOT NULL DEFAULT 0, wins INTEGER NOT NULL DEFAULT 0,
     PRIMARY KEY(user_id, game));
   CREATE TABLE IF NOT EXISTS matches(

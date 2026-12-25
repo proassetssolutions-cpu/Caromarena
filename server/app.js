@@ -6,10 +6,13 @@ import { randomBytes, randomInt } from 'node:crypto';
 import { WebSocketServer } from 'ws';
 import { openDb, START_RATING } from './db.js';
 import { checkShot } from './validate.js';
-import { newMatch, play, clone, freeStriker } from '../src/engine/rules.js';
+import { newMatch, play, clone, freeStriker, isCarrom } from '../src/engine/rules.js';
+import { REGION_IDS } from '../src/engine/regional.js';
 
-const GAMES = ['carrom', '8ball', '9ball'];
-const ratingKey = (game) => (game === 'carrom' ? 'carrom' : 'billiards');
+const GAMES = ['carrom', '8ball', '9ball', ...REGION_IDS];
+// تصنيف مستقل لكل لعبة: الكلاسيكي، كل نمط إقليمي، والبلياردو
+const ratingKey = (game) => (game === '8ball' || game === '9ball' ? 'billiards' : game);
+export const RATING_KEYS = ['carrom', 'billiards', ...REGION_IDS];
 const NAME = /^[\p{L}\p{N}_][\p{L}\p{N}_ ]{1,14}[\p{L}\p{N}_]$/u;
 export const PRESETS = 6;
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg', '.woff2': 'font/woff2', '.woff': 'font/woff' };
@@ -69,7 +72,7 @@ export function createServer({ port = 8080, host = '0.0.0.0', dbFile = 'ucb.db',
     const m = match.state, seat = m.turn;
     if (++match.timeouts[seat] >= 3) return end(match, played(match) ? 1 - seat : null, 'timeout');
     m.turn = 1 - seat;
-    if (m.game !== 'carrom') m.hand = true;
+    if (!isCarrom(m.game)) m.hand = true;
     match.n++; match.log.push({ by: seat, timeout: true });
     db.saveMatch(match);
     arm(match);
@@ -86,7 +89,7 @@ export function createServer({ port = 8080, host = '0.0.0.0', dbFile = 'ucb.db',
     if (error) fail(error);
     const before = clone(match.state);
     const r = play(match.state, shot); // لا ترقيات مشتراة في الأونلاين: الجميع بالقيم نفسها
-    if (match.state.game === 'carrom' && !match.state.over) freeStriker(match.state, 0);
+    if (isCarrom(match.state.game) && !match.state.over) freeStriker(match.state, 0);
     match.n++; match.timeouts[seat] = 0;
     match.log.push({ by: seat, ...shot });
     db.saveMatch(match);
@@ -184,7 +187,7 @@ export function createServer({ port = 8080, host = '0.0.0.0', dbFile = 'ucb.db',
       send(id, 'invite', { code, game, from: card(uid, game) });
       return { code };
     },
-    leaderboard: (uid, { game }) => ({ list: db.leaderboard(game === 'carrom' ? 'carrom' : 'billiards') }),
+    leaderboard: (uid, { game }) => ({ game: RATING_KEYS.includes(game) ? game : 'billiards', list: db.leaderboard(RATING_KEYS.includes(game) ? game : 'billiards') }),
     me: (uid) => ({ me: db.profile(uid) }),
     block(uid, { id }) { db.block(uid, other(uid, id)); return { list: friendList(uid) }; },
     report(uid, { id, reason, match }) {

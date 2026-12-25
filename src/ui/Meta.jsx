@@ -133,14 +133,20 @@ export function Profile({ s, go, set }) {
   );
 }
 
-export function SettingsPanel({ s, set, onClose }) {
+export function SettingsPanel({ s, set, onClose, go = () => {} }) {
   const o = s.settings, put = (k, v) => set({ ...s, settings: { ...o, [k]: v } });
   const [sure, setSure] = useState(false);
   return (
     <Modal onClose={onClose}>
       <h2 className="ribbon">{L('الإعدادات', 'Settings')}</h2>
       {[['music', '🎵', 'الموسيقى', 'Music'], ['sfx', '🔊', 'المؤثرات', 'Effects']].map(([k, i, ar, en]) => <label key={k} className="slider"><span>{i} {L(ar, en)}</span><input type="range" min="0" max="1" step="0.05" dir="ltr" value={o[k]} aria-label={L(ar, en)} onChange={(e) => put(k, +e.target.value)} /></label>)}
-      <label className="slider"><span>🖼 {L('الرسوميات', 'Graphics')}</span><select value={o.quality} onChange={(e) => put('quality', e.target.value)}><option value="low">{L('منخفضة (أسرع)', 'Low')}</option><option value="medium">{L('متوسطة', 'Medium')}</option><option value="high">{L('عالية', 'High')}</option></select></label>
+      <label className="slider"><span>🖼 {L('الرسوميات', 'Graphics')}</span><select value={o.quality} onChange={(e) => put('quality', e.target.value)}><option value="low">{L('منخفضة (أسرع، أقل استهلاكاً للبطارية)', 'Low (fastest, least battery)')}</option><option value="medium">{L('متوسطة', 'Medium')}</option><option value="high">{L('عالية', 'High')}</option><option value="ultra">{L('فائقة', 'Ultra')}</option></select></label>
+      <label className="slider"><span>🎥 {L('الكاميرا عند بدء المباراة', 'Camera at match start')}</span><select value={o.cam || 'auto'} aria-label={L('الكاميرا عند بدء المباراة', 'Camera at match start')} onChange={(e) => put('cam', e.target.value)}><option value="auto">{L('تلقائي: منظور الجلوس في الأنماط الإقليمية', 'Auto: seated view for regional modes')}</option><option value="seated">{L('منظور الجلوس دائماً', 'Always seated')}</option><option value="angle">{L('مائلة دائماً', 'Always angled')}</option></select></label>
+      <label className="slider"><span>🖐 {L('حساسية الكاميرا', 'Camera sensitivity')}</span><input type="range" min="0.4" max="2" step="0.1" dir="ltr" value={o.camSens ?? 1} aria-label={L('حساسية الكاميرا', 'Camera sensitivity')} onChange={(e) => put('camSens', +e.target.value)} /></label>
+      <label className="slider"><span>✨ {L('مساعدة التصويب (خط المسار)', 'Aiming help (trajectory line)')}</span><input type="checkbox" checked={o.assist !== false} aria-label={L('مساعدة التصويب', 'Aiming help')} onChange={(e) => put('assist', e.target.checked)} /></label>
+      <label className="slider"><span>📳 {L('اهتزاز خفيف عند الضرب', 'Light vibration on shots')}</span><input type="checkbox" checked={o.haptics !== false} aria-label={L('الاهتزاز', 'Vibration')} onChange={(e) => put('haptics', e.target.checked)} /></label>
+      <label className="slider"><span>🧑 {L('إظهار الخصم في المشهد', 'Show opponent in the scene')}</span><input type="checkbox" checked={o.opponent !== false} aria-label={L('إظهار الخصم', 'Show opponent')} onChange={(e) => put('opponent', e.target.checked)} /></label>
+      <button className="btn" onClick={() => { onClose(); go('rooms'); }}>{L('القاعات والبيئات', 'Halls & environments')}</button>
       <label className="slider"><span>🌐 {L('اللغة', 'Language')}</span><select value={o.lang} aria-label="language" onChange={(e) => put('lang', e.target.value)}><option value="ar">العربية</option><option value="en">English</option></select></label>
       <label className="slider"><span>🌍 {L('خادم اللعب', 'Game server')}</span><input className="server" dir="ltr" type="url" defaultValue={o.server || ''} placeholder={L('اتركه فارغاً دون إنترنت', 'empty = offline only')} aria-label={L('خادم اللعب', 'Game server')} onBlur={(e) => put('server', e.target.value.trim())} /></label>
       <button className="btn red" onClick={() => { if (!sure) return setSure(true); set({ ...S.fresh(), settings: o }); setSure(false); onClose(); }}>{sure ? L('اضغط مرة أخرى لمسح كل التقدم', 'Tap again to erase everything') : L('مسح التقدم', 'Reset progress')}</button>

@@ -1,5 +1,5 @@
 // التحقق من الضربة: العميل يرسل نية الضربة فقط، ولا يرسل أبداً نتيجة أو مواضع
-import { tableOf, strikerSpot, sideOf, spotFree } from '../src/engine/rules.js';
+import { tableOf, strikerAt, spotFree, isCarrom } from '../src/engine/rules.js';
 
 const num = (v, lo, hi) => typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi;
 
@@ -9,10 +9,10 @@ export function checkShot(m, s) {
   if (!num(s.angle, -1e4, 1e4) || !num(s.power, 0.04, 1)) return { error: 'bad_shot' };
   const shot = { angle: s.angle, power: s.power, spinX: 0, spinY: 0, t: 0 };
   const T = tableOf(m);
-  if (m.game === 'carrom') {
+  if (isCarrom(m.game)) {
     if (!num(s.t, -1, 1)) return { error: 'bad_shot' };
     shot.t = s.t;
-    const [x, y] = strikerSpot(sideOf(m), shot.t);
+    const [x, y] = strikerAt(m, shot.t);
     if (!spotFree(m, x, y, T.strikerR)) return { error: 'striker_blocked' };
   } else {
     const sx = s.spinX ?? 0, sy = s.spinY ?? 0;

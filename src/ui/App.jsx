@@ -11,9 +11,13 @@ import { L, setLang, num } from '../i18n.js';
 import { unlock, setVolume, sfx } from '../audio.js';
 import Online, { GAMES, errorText } from './Online.jsx';
 import { net, serverUrl } from '../net.js';
+import { REGIONS, REGION_IDS } from '../engine/regional.js';
+import { REGION_CUPS, roomById, hallOf } from '../meta/world.js';
+import { Regional } from './Regional.jsx';
+import { isCarrom } from '../engine/rules.js';
 
 const AI_NAMES = { easy: ['كريم', 2], medium: ['أحمد', 2], hard: ['سارة', 3], expert: ['نور', 3] };
-const GAME_AR = { carrom: ['الكيرم', 'Carrom'], '8ball': ['8 كرات', '\u200E8 Ball'], '9ball': ['9 كرات', '\u200E9 Ball'] };
+const GAME_AR = { carrom: ['الكيرم', 'Carrom'], '8ball': ['8 كرات', '\u200E8 Ball'], '9ball': ['9 كرات', '\u200E9 Ball'], pakistani: [REGIONS.pakistani.short.ar, REGIONS.pakistani.short.en], iranian: [REGIONS.iranian.short.ar, REGIONS.iranian.short.en], kurdish: [REGIONS.kurdish.short.ar, REGIONS.kurdish.short.en] };
 
 /* تحدي اليوم: توزيعة من تاريخ اليوم، يُتحقق من حلّها قبل عرضها */
 function dailyLevel() {
@@ -66,7 +70,7 @@ export default function App() {
     if (settings) { setSettings(false); return true; }
     if (match) { exit(false); return true; }
     if (screen.name === 'home') return false;
-    go(screen.name === 'setup' ? 'select' : 'home'); return true;
+    go(screen.name === 'setup' ? 'select' : screen.name === 'region' ? 'regional' : 'home'); return true;
   };
 
   const me = () => ({ name: s.name || L('أنت', 'You'), avatar: +s.avatar.slice(2), level: S.levelOf(s.xp).level });
@@ -75,7 +79,14 @@ export default function App() {
     arena: arena || C.byId(C.ARENAS, 'ar0'), table: C.byId(C.POOL_TABLES, s.use.ptable), board: C.byId(C.BOARDS, s.use.board), balls: C.byId(C.BALLS, s.use.balls), coins: C.byId(C.COINS, s.use.coins),
     cue: C.byId(C.CUES, s.use.cue), striker: C.byId(C.STRIKERS, s.use.striker), effect: C.byId(C.EFFECTS, s.use.effect).color,
   });
-  const open = (cfg) => { sfx('click'); setMatch({ ...cfg, key: Date.now() }); };
+  /* البيئة المختارة لكل فئة: الكلاسيكي والبلياردو والأنماط الإقليمية كل على حدة */
+  const roomFor = (cfg) => {
+    const g = cfg.game;
+    if (REGIONS[g]) { const pick = s.room.regional && s.room.regional !== 'auto' && s.roomsOwned.includes(s.room.regional) ? roomById(s.room.regional) : null; return pick || hallOf(g); }
+    const key = isCarrom(g) ? 'carrom' : 'pool', pick = s.room[key] ? roomById(s.room[key]) : null;
+    return pick && s.roomsOwned.includes(pick.id) ? pick : null;
+  };
+  const open = (cfg) => { sfx("click"); setMatch({ ...cfg, key: Date.now() }); };
 
   function startSetup(o) {
     if (o.variant === 'trick') { const l = levels.trick[o.trick]; return open({ game: '8ball', variant: 'challenge', level: l, players: [me()], kind: 'trick', index: o.trick, title: L('ضربة ', 'Trick ') + (o.trick + 1), seed: 1 }); }
@@ -85,7 +96,7 @@ export default function App() {
     else if (o.teams === '2v2') players = o.opp === 'friend' ? [me(), { name: L('الثاني', 'Player 2'), avatar: 1 }, { name: L('الثالث', 'Player 3'), avatar: 2 }, { name: L('الرابع', 'Player 4'), avatar: 3 }]
       : [me(), bot(o.opp), bot(o.opp, L('شريكك', 'Partner')), bot(o.opp, L('خصم ٢', 'Rival 2'))];
     else players = o.opp === 'friend' ? [me(), { name: L('صديقك', 'Friend'), avatar: 1 }] : [me(), bot(o.opp)];
-    open({ game: o.game, variant: o.variant, players, kind: 'free', ai: o.opp, seed: (Math.random() * 1e9) | 0 });
+    open({ game: o.game, variant: o.variant, players, kind: 'free', ai: o.opp, seed: (Math.random() * 1e9) | 0, local: o.opp === 'friend' && REGIONS[o.game] ? true : undefined });
   }
   function startLevel(tab, i) {
     const l = levels[tab][i], arena = C.ARENAS[Math.floor(i / 20)], title = L('المرحلة ', 'Level ') + (i + 1);
@@ -94,6 +105,15 @@ export default function App() {
       : { game, variant: 'challenge', level: l, players: [me()], kind: 'career', tab, index: i, arena, title, seed: 1 });
   }
   const playCup = (c, st, rival) => open({ game: st.game, variant: 'classic', players: [me(), bot(c.ai[st.round], rival)], kind: 'cup', cup: c, round: st.round, seed: (Math.random() * 1e9) | 0 });
+  /* بطولات الأنماط الإقليمية: ثلاثة أدوار ضد الكمبيوتر، وقواعد كل نمط كما هي */
+  const playRegionCup = (c, round, rival) => open({ game: c.region, variant: 'classic', players: [me(), bot(c.ai[round], rival)], kind: 'regcup', cup: c, round, seed: (Math.random() * 1e9) | 0, title: L(...c.name) });
+  const startRegion = (game, o) => {
+    let players;
+    if (o.variant === 'practice') players = [me()];
+    else if (o.opp === 'friend') players = [me(), { name: L('صديقك', 'Friend'), avatar: 1 }];
+    else players = [me(), bot(o.opp)];
+    open({ game, variant: o.variant, players, kind: 'region', ai: o.opp, local: o.opp === 'friend' ? true : undefined, seed: (Math.random() * 1e9) | 0, title: L(REGIONS[game].name.ar, REGIONS[game].name.en) });
+  };
 
   /* نهاية المباراة: السجل والمكافآت والتقدم */
   function finish(cfg, res) {
@@ -104,6 +124,20 @@ export default function App() {
     const pay = (r) => { const [next, up] = S.reward(n, r); n = next; if (r.coins || r.gems || r.xp) lines.push(`🪙 +${num(r.coins || 0)}${r.gems ? ` · 💎 +${r.gems}` : ''} · XP +${r.xp || 0}`); if (up) lines.push(L(`⬆ ارتقيت للمستوى ${up.level}! +${num(up.coins)} عملة`, `⬆ Level ${up.level}! +${num(up.coins)} coins`)); };
     n = S.track(n, { play: 1, pot: res.pots, ...(res.won && { win: 1 }) });
     n = { ...n, wins: n.wins + (res.won ? 1 : 0), losses: n.losses + (res.won ? 0 : 1), history: [{ won: res.won, what: cfg.title || `${L(...GAME_AR[cfg.game])} · ${cfg.players[1]?.name || ''}`, date: S.today() }, ...n.history].slice(0, 20) };
+    if ((cfg.kind === 'region' || cfg.kind === 'regcup') && !res.local) {
+      // لكل نمط سجله المستقل، والمكافأة تُصرف مرة واحدة عند نهاية المباراة
+      if (cfg.kind === 'region') {
+        n = S.regResult(n, cfg.game, res.won, res.points);
+        const per = { easy: [150, 20, 0], medium: [250, 30, 5], hard: [400, 45, 10], expert: [650, 70, 20] }[cfg.ai] || [150, 20, 0];
+        pay(res.won ? { coins: per[0], xp: per[1], trophies: per[2] } : { xp: 8 });
+        lines.push(L(`سجل ${REGIONS[cfg.game].short.ar}: فوز ${(n.regStats[cfg.game] || {}).w} · خسارة ${(n.regStats[cfg.game] || {}).l}`, `${REGIONS[cfg.game].short.en}: ${(n.regStats[cfg.game] || {}).w} won · ${(n.regStats[cfg.game] || {}).l} lost`));
+      } else {
+        const st = n.cups[cfg.cup.id] || { round: 0 }, put = (round) => { n = { ...n, cups: { ...n.cups, [cfg.cup.id]: { round } } }; };
+        if (!res.won) { put(null); lines.push(L('خرجت من البطولة', 'You are out of the cup')); pay({ xp: 15 }); }
+        else if (cfg.round < 2) { put(cfg.round + 1); lines.push(L('تأهلت للدور التالي!', 'Through to the next round!')); pay({ xp: 40 }); }
+        else { put(null); lines.push(L('🏆 أنت بطل البطولة الإقليمية!', '🏆 Regional cup champion!')); pay({ ...cfg.cup.prize, xp: 150, trophies: 25 }); n = S.regResult(n, cfg.game, true, res.points); }
+      }
+    }
     if (cfg.kind === 'free') pay(res.won ? { coins: { easy: 200, medium: 350, hard: 600, expert: 1000 }[cfg.ai] || 0, xp: { easy: 30, medium: 45, hard: 70, expert: 100 }[cfg.ai] || 0, trophies: { easy: 5, medium: 10, hard: 18, expert: 28 }[cfg.ai] || 0 } : { xp: 10, trophies: cfg.ai === 'easy' ? -2 : -5 });
     if (cfg.kind === 'career') {
       if (res.won) {
@@ -137,6 +171,10 @@ export default function App() {
     const cfg = match;
     if (restart) return setMatch({ ...cfg, key: Date.now() });
     if (cfg.kind === 'online' && !cfg.done) net.request('resign').catch(() => {});
+    if (cfg.kind === 'regcup' && !cfg.done) {
+      const n = S.load(), st = n.cups[cfg.cup.id];
+      if (st?.round === cfg.round) set({ ...n, losses: n.losses + 1, cups: { ...n.cups, [cfg.cup.id]: { round: null } } });
+    }
     if (cfg.kind === 'cup' && !cfg.done) {
       const n = S.load(), st = n.cups[cfg.cup.id];
       if (st?.round === cfg.round) set({ ...n, losses: n.losses + 1, cups: { ...n.cups, [cfg.cup.id]: { ...st, round: null } } });
@@ -145,15 +183,18 @@ export default function App() {
   }
 
   useEffect(() => net.on('end', (e) => setMatch((m) => { if (m?.online?.id === e.id) m.done = true; return m; })), []);
-  const fx = S.effects(S.gear(s, match?.game === 'carrom' ? 'striker' : 'cue'));
+  const fx = S.effects(S.gear(s, isCarrom(match?.game) ? 'striker' : 'cue'));
   let body;
   const props = { s, go, set };
-  if (match) body = <Game key={match.key} cfg={match} look={lookFor(match.arena)} fx={match.online ? { power: 1, aim: 60, spin: 1, accuracy: 9, control: 8 } : fx} quality={s.settings.quality} winGlyphs={C.byId(C.WINFX, s.use.winfx).glyph} onExit={exit} onSfxSettings={() => setSettings(true)} onEnd={(res) => { match.done = true; return finish(match, res); }} />;
+  if (match) body = <Game key={match.key} cfg={match} look={lookFor(match.arena)} room={roomFor(match)} prefs={s.settings} fx={match.online ? { power: 1, aim: 60, spin: 1, accuracy: 9, control: 8 } : fx} quality={s.settings.quality} winGlyphs={C.byId(C.WINFX, s.use.winfx).glyph} onExit={exit} onSfxSettings={() => setSettings(true)} onEnd={(res) => { match.done = true; return finish(match, res); }} />;
   else if (screen.name === 'online' && server) body = <Online {...props} />;
   else if (screen.name === 'select' || screen.name === 'offline') body = <Select {...props} offline={screen.name === 'offline'} />;
   else if (screen.name === 'setup') body = <Setup key={screen.game + screen.opponent} {...props} game={screen.game} opponent={screen.opponent} onStart={startSetup} />;
+  else if (screen.name === 'regional') body = <Regional {...props} view="list" />;
+  else if (screen.name === 'region') body = <Regional key={screen.game} {...props} view="one" game={screen.game} onStart={startRegion} onCup={playRegionCup} onEnter={(c) => { const n = S.enterCup(s, c.id, c.region); if (n) set(n); return !!n; }} />;
+  else if (screen.name === 'rooms') body = <Regional {...props} view="rooms" />;
   else if (screen.name === 'career') body = <Career {...props} onStart={startLevel} />;
-  else if (screen.name === 'cups') body = <Cups {...props} onEnter={(id, game) => { const n = S.enterCup(s, id, game); if (n) set(n); return !!n; }} onPlay={playCup} />;
+  else if (screen.name === 'cups') body = <Cups {...props} onEnter={(id, game) => { const n = S.enterCup(s, id, game); if (n) set(n); return !!n; }} onPlay={(c, st, rival, region) => (region ? playRegionCup(c, st.round, rival) : playCup(c, st, rival))} />;
   else if (screen.name === 'shop') body = <Shop {...props} />;
   else if (screen.name === 'rewards') body = <Rewards {...props} />;
   else if (screen.name === 'profile') body = <Profile {...props} />;
@@ -164,12 +205,12 @@ export default function App() {
         {body}
         {invite && !match && (
           <div className="invite" role="alertdialog">
-            <b>{invite.from.name}</b><span>{L('يدعوك إلى', 'invites you to')} {GAMES().find((g) => g[0] === invite.game)?.[1]}</span>
+            <b>{invite.from.name}</b><span>{L('يدعوك إلى', 'invites you to')} {GAMES().find((g) => g[0] === invite.game)?.[1] || L(...(GAME_AR[invite.game] || ['', '']))}</span>
             <button className="btn gold" onClick={() => { net.request('room.join', { code: invite.code }).catch((e) => setInvite({ ...invite, from: { name: errorText(e.message) } })); }}>{L('قبول', 'Accept')}</button>
             <button className="btn" onClick={() => setInvite(null)}>{L('رفض', 'Decline')}</button>
           </div>
         )}
-        {settings && <SettingsPanel s={s} set={set} onClose={() => setSettings(false)} />}
+        {settings && <SettingsPanel s={s} set={set} go={go} onClose={() => setSettings(false)} />}
       </div>
       <div className="rotate"><span>📱↻</span>{L('أدر هاتفك إلى الوضع الأفقي', 'Rotate your phone to landscape')}</div>
     </div>

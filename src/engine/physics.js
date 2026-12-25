@@ -1,4 +1,5 @@
 // فيزياء الأقراص والكرات: احتكاك انزلاق ثم تدحرج، دوران خلفي/أمامي/جانبي، تصادم وارتداد وجيوب
+// كل قيم الطاولة بالسنتيمتر: السرعة سم/ث، الاحتكاك سم/ث²
 export const DT = 1 / 600;
 
 const pool = () => {
@@ -17,7 +18,23 @@ const carrom = () => {
     pockets: [[-c, -c], [c, -c], [-c, c], [c, c]].map(([px, py]) => ({ x: px, y: py, r: 2.55 })),
   };
 };
+/* لوح ضخم إقليمي: قياسات موحّدة المقياس (كل الأرقام نسبةً إلى قرص اللاعب)
+   الطول والعرض وسمك الإطار والقرص والمضرب والجيوب والخطوط والاحتكاك كلها قابلة للضبط لكل نمط على حدة */
+/* o: { id, R نصف قطر القرص، W عرض السطح، H طوله، striker نسبة نصف قطر المضرب إلى القرص، pocket نسبة نصف قطر الجيب،
+       corner بعد مركز الجيب عن الحافة بأنصاف أقطار الجيب، base بعد خط الرمي عن المركز بوحدة القرص، ink نوع الخطوط،
+       baseX نصف مدى خط الرمي بوحدة القرص (يُقصّ عند الحافة إن لزم) } */
+export const giant = (o) => {
+  const r = o.R, W = o.W * r, H = o.H * r, sr = r * o.striker, c = (o.corner || 1.2) * o.pocket * r;
+  const horiz = (o.seat || 'h') !== 'v', lim = (horiz ? W : H) / 2 - sr - 0.5 * r;
+  return {
+    id: o.id, type: 'carrom', giant: true, region: o.id, W, H, R: r, strikerR: sr, coinM: r * r * o.mass, strikerM: r * r * o.mass * o.strikerM,
+    slide: 0, roll: o.roll * r, ballE: o.ballE, railE: o.railE, max: o.max * r, pocketScale: o.pocket, rail: o.rail, depth: o.depth, ink: o.ink,
+    baseY: o.base * r, baseX: Math.min(o.baseX * r, lim),
+    pockets: [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([sx, sy]) => ({ x: sx * (W / 2 - c), y: sy * (H / 2 - c), r: o.pocket * r })),
+  };
+};
 export const TABLES = { pool: pool(), carrom: carrom() };
+export const registerTable = (id, t) => { TABLES[id] = t; return t; };
 
 export const ball = (id, kind, x, y, r, m = 1) => ({ id, kind, x, y, vx: 0, vy: 0, sx: 0, sy: 0, z: 0, r, m, on: true });
 
@@ -48,10 +65,45 @@ function bounce(b, t, axis, sign, ev) {
   if (speed > 6) ev.push({ t: 'rail', a: b.id, v: speed });
 }
 
+/* فتحات الجيوب في الحافة: قطعة مستقيمة بين زاويتين لكل حافة */
+const mouths = new WeakMap();
+function pocketWalls(t) {
+  let walls = mouths.get(t);
+  if (walls) return walls;
+  const hx = t.W / 2, hy = t.H / 2, inset = 0.55;
+  walls = { v: [], h: [] };
+  for (const p of t.pockets) {
+    const along = Math.sqrt(Math.max(0, (p.r + inset) ** 2 - inset ** 2));
+    if (Math.abs(Math.abs(p.x) - hx) < 1) walls.v.push([p.y - along, p.y + along]);
+    if (Math.abs(Math.abs(p.y) - hy) < 1) walls.h.push([p.x - along, p.x + along]);
+  }
+  const merge = (list) => { list.sort((a, b) => a[0] - b[0]); const out = []; for (const s of list) { const l = out[out.length - 1]; if (l && s[0] <= l[1]) l[1] = Math.max(l[1], s[1]); else out.push([s[0], s[1]]); } return out; };
+  walls.v = merge(walls.v); walls.h = merge(walls.h); mouths.set(t, walls);
+  return walls;
+}
+const inMouth = (list, v) => list.some((s) => v > s[0] && v < s[1]);
+
+function pot(b, p, ev) {
+  ev.push({ t: 'pot', a: b.id, x: p.x, y: p.y, v: Math.hypot(b.vx, b.vy) });
+  b.on = false; b.vx = b.vy = b.sx = b.sy = b.z = 0; b.x = p.x; b.y = p.y;
+}
+
 function edges(b, t, ev) {
   const x = t.W / 2 - b.r, y = t.H / 2 - b.r;
   if (t.type === 'carrom') {
     for (const p of t.pockets) if ((b.x - p.x) ** 2 + (b.y - p.y) ** 2 < p.r * p.r) return pot(b, p, ev);
+    if (t.giant) {
+      const w = pocketWalls(t);
+      if (!inMouth(w.v, b.y)) { if (b.x > x) { bounce(b, t, 0, 1, ev); b.x = x; } else if (b.x < -x) { bounce(b, t, 0, -1, ev); b.x = -x; } }
+      if (!inMouth(w.h, b.x)) { if (b.y > y) { bounce(b, t, 1, 1, ev); b.y = y; } else if (b.y < -y) { bounce(b, t, 1, -1, ev); b.y = -y; } }
+      // خلف الجيب: يُعدّ داخلاً في أقرب جيب
+      if (Math.abs(b.x) > t.W / 2 + 0.6 || Math.abs(b.y) > t.H / 2 + 0.6) {
+        let best = t.pockets[0];
+        for (const p of t.pockets) if ((b.x - p.x) ** 2 + (b.y - p.y) ** 2 < (b.x - best.x) ** 2 + (b.y - best.y) ** 2) best = p;
+        return pot(b, best, ev);
+      }
+      return;
+    }
   } else {
     for (const p of t.pockets) if ((b.x - p.x) ** 2 + (b.y - p.y) ** 2 < p.r * p.r) return pot(b, p, ev);
     const ax = Math.abs(b.x), ay = Math.abs(b.y);
@@ -68,10 +120,6 @@ function edges(b, t, ev) {
   }
   if (b.x > x) { bounce(b, t, 0, 1, ev); b.x = x; } else if (b.x < -x) { bounce(b, t, 0, -1, ev); b.x = -x; }
   if (b.y > y) { bounce(b, t, 1, 1, ev); b.y = y; } else if (b.y < -y) { bounce(b, t, 1, -1, ev); b.y = -y; }
-}
-function pot(b, p, ev) {
-  ev.push({ t: 'pot', a: b.id, x: p.x, y: p.y, v: Math.hypot(b.vx, b.vy) });
-  b.on = false; b.vx = b.vy = b.sx = b.sy = b.z = 0; b.x = p.x; b.y = p.y;
 }
 
 export function step(balls, t, ev) {

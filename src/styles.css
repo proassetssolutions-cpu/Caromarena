@@ -207,15 +207,17 @@ h1, h2, h3, p { margin: 0; }
 .chip { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; margin: 0 1px; border-radius: 50%; background: var(--c); font-style: normal; font-size: 12px; font-weight: 800; box-shadow: inset -3px -3px 5px rgba(0,0,0,.45); }
 .chip.stripe { background: linear-gradient(#f6f1e4 22%, var(--c) 22%, var(--c) 78%, #f6f1e4 78%); text-shadow: 0 1px 2px #000; }
 .disc { display: inline-flex; align-items: center; justify-content: center; min-width: 30px; height: 30px; padding: 0 6px; margin: 0 2px; border-radius: 16px; border: 3px solid #c99a46; font-weight: 800; }
-.disc.w { background: #f4ead2; color: #222; } .disc.b { background: #1d1a19; } .disc.q { background: #b3242a; }
+.disc.w { background: #f4ead2; color: #222; } .disc.b { background: #141212; border-color: #8a6a35; } .disc.q { background: #b3242a; }
+/* ألوان القطع على البطاقة بحسب النمط الإقليمي: الذهبي في الكردي، والأخضر للإيراني إن وُجد قرص مميز */
+.g-kurdish .disc.q { background: #e2a52e; color: #201505; border-color: #fff0b8; } .g-iranian .disc.q { background: #0f7a5c; }
 .center-info, .goalbox { text-align: center; padding: 2px 22px; border-radius: 16px; background: rgba(20,11,52,.8); border: 2px solid #4a3c8a; }
 .center-info b { display: block; font-size: 22px; color: #ffe28a; }
 .center-info small, .goalbox small { display: block; font-size: 14px; color: #c8bdf0; }
 .goalbox { width: 300px; min-height: 66px; }
 .goalbox b { display: block; font-size: 22px; }
 .pause { position: absolute; top: 12px; right: 16px; }
-.tools { position: absolute; top: 12px; left: 16px; display: flex; flex-direction: column; }
-.tools .iconbtn { margin-bottom: 10px; }
+.tools { position: absolute; top: 12px; left: 16px; bottom: 18px; display: flex; flex-direction: column; z-index: 5; pointer-events: none; }
+.tools .iconbtn { margin-bottom: 8px; pointer-events: auto; }
 .power { position: absolute; left: 18px; top: 160px; bottom: 18px; display: flex; flex-direction: column; align-items: center; width: 60px; }
 .power .track { position: relative; flex: 1; width: 44px; border-radius: 22px; border: 3px solid #c99a46; background: rgba(12,7,36,.85); touch-action: none; }
 .power .track i { position: absolute; left: 5px; right: 5px; top: 0; border-radius: 16px; background: linear-gradient(#5ae0ff, #ffe14a 55%, #ff4a3a); max-height: 100%; }
@@ -271,3 +273,54 @@ h1, h2, h3, p { margin: 0; }
 .invite { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); z-index: 30; display: flex; align-items: center; background: #24165a; border: 2px solid #ffd76a; border-radius: 16px; padding: 8px 16px; }
 .invite > * { margin: 0 8px; }
 .slider input.server { width: 210px; height: 36px; border-radius: 10px; border: 2px solid #5b4a9e; background: #120a32; color: #fff5df; text-align: center; }
+
+/* ==== الأنماط الإقليمية والكاميرا والقاعات ==== */
+.home nav.nine button { width: 132px; height: 116px; margin: 0 5px; }
+.home nav.nine b { font-size: 15px; line-height: 1.35; }
+.home nav.nine small { font-size: 12px; }
+.games.three button { width: 330px; margin: 0 12px; }
+.games small { font-size: 19px; padding: 0 12px; line-height: 1.3; }
+.games .regcard { background: radial-gradient(120% 120% at 30% 20%, #1f5a44, #0b1f2e 70%); }
+.lead { text-align: center; font-size: 16px; color: #d9d0f5; max-width: 1060px; align-self: center; line-height: 1.45; }
+.regcards { display: flex; justify-content: center; flex: 1; min-height: 0; padding-top: 8px; }
+.regcards .regcard { width: 340px; margin: 0 10px; border-radius: 22px; border: 3px solid var(--c); background: linear-gradient(#22184f, #0f0930); display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 8px 12px 10px; text-align: center; }
+.regcards .regcard b { font-size: 22px; color: #ffe28a; }
+.regcards .regcard span { font-size: 13.5px; line-height: 1.4; color: #e4dcff; }
+.regcards .regcard small { font-size: 13px; color: #c8bdf0; }
+.regcards .regcard em { font-style: normal; font-weight: 800; color: #3a1a00; background: linear-gradient(#ffe58a, #e89c12); border-radius: 12px; padding: 2px 26px; font-size: 17px; }
+.regcols { display: flex; justify-content: center; flex: 1; min-height: 0; align-items: center; }
+.reginfo { width: 520px; margin: 0 10px; height: 96%; display: flex; flex-direction: column; align-items: center; justify-content: space-between; text-align: center; border-color: var(--c); }
+.reginfo p { font-size: 14px; line-height: 1.4; color: #e4dcff; }
+.reginfo h3, .regplay h3 { color: #ffe28a; font-size: 19px; }
+.regplay { width: 500px; margin: 0 10px; display: flex; flex-direction: column; align-items: center; }
+.regplay > * { margin: 6px 0; }
+.numbers.small { display: flex; justify-content: center; width: 100%; }
+.numbers.small > div { width: 25%; text-align: center; }
+.numbers.small small { display: block; font-size: 12px; color: #c8bdf0; }
+.numbers.small b { font-size: 22px; color: #ffe28a; }
+.hallrow { display: flex; align-items: center; font-size: 15px; }
+.hallrow > * { margin: 0 6px; }
+.cupbox { display: flex; align-items: center; border: 2px solid #c99a46; border-radius: 16px; padding: 4px 10px; width: 100%; }
+.cupbox > * { margin: 0 6px; }
+.cupbox div { flex: 1; display: flex; flex-direction: column; font-size: 16px; }
+.cupbox small { font-size: 12.5px; color: #c8bdf0; }
+.rules { text-align: start; font-size: 15.5px; line-height: 1.5; padding-inline-start: 26px; max-height: 330px; overflow-y: auto; touch-action: pan-y; }
+.rules li { margin: 4px 0; }
+.roomgrid { display: flex; flex-wrap: wrap; justify-content: center; align-content: flex-start; overflow-y: auto; flex: 1; min-height: 0; touch-action: pan-y; padding: 4px 20px; }
+.roomcard { width: 196px; margin: 5px; border-radius: 16px; border: 2px solid #4a3c8a; background: #150c3a; display: flex; flex-direction: column; align-items: center; padding-bottom: 4px; overflow: hidden; }
+.roomcard > div { position: relative; width: 100%; height: 74px; }
+.roomcard > div i { position: absolute; left: 0; top: 0; width: 100%; height: 46%; opacity: .55; }
+.roomcard > div em { position: absolute; left: 0; bottom: 0; width: 100%; height: 40%; opacity: .8; }
+.roomcard.plain > div { background: linear-gradient(#2a1d5e, #0b0620); }
+.roomcard b { font-size: 14.5px; line-height: 1.3; padding: 2px 6px 0; }
+.roomcard small { font-size: 13px; color: #ffd45a; font-weight: 800; min-height: 20px; }
+.roomcard.on { border-color: #fff0b8; box-shadow: 0 0 16px #ffd45a; }
+.rates span { margin: 0 6px; white-space: nowrap; }
+.stage3d.orbiting { cursor: grab; }
+.iconbtn.on { background: linear-gradient(#ffe58a, #e89c12); color: #3a1a00; border-color: #fff0b8; }
+.campanel { position: absolute; left: 92px; top: 12px; z-index: 8; display: flex; flex-wrap: wrap; width: 330px; padding: 8px; }
+.campanel .btn { min-height: 42px; font-size: 15px; padding: 2px 14px; margin: 3px; }
+.camnote { position: absolute; z-index: 6; left: 50%; bottom: 96px; transform: translateX(-50%); white-space: nowrap; padding: 4px 20px; border-radius: 20px; background: rgba(255,225,140,.95); color: #3a1a00; font-weight: 800; font-size: 15px; pointer-events: none; }
+.disc.q-unknown { background: #2a1f55; color: #f3e6c4; border-color: #c99a46; font-weight: 900; }
+.disc.due { background: #a8324a; color: #fff; font-size: 13px; width: auto; padding: 0 8px; border-radius: 12px; direction: rtl; }
+.slider input[type=checkbox] { width: 30px; height: 30px; accent-color: #f4ae1e; flex: none; }

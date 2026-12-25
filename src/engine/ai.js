@@ -1,5 +1,5 @@
 // خصم الكمبيوتر: يولّد ضربات «الكرة الشبح» ثم يجربها بمحرك الفيزياء نفسه
-import { clone, targets, strike, judge, tableOf, team, sideOf, strikerSpot, spotFree, onTable, rng } from './rules.js';
+import { clone, targets, strike, judge, tableOf, team, sideOf, strikerAt, spotFree, onTable, rng, isCarrom, isGiant, aimIn } from './rules.js';
 import { simulate } from './physics.js';
 
 export const LEVELS = {
@@ -18,13 +18,13 @@ function blocked(m, x1, y1, x2, y2, r, skip) {
 }
 
 export function candidates(m, rand) {
-  const T = tableOf(m), list = [], carrom = m.game === 'carrom';
+  const T = tableOf(m), list = [], carrom = isCarrom(m.game);
   const goals = targets(m, team(m));
   const bank = m.level?.type === 'bank';
   const sources = [];
   if (carrom) {
     for (let t = -1; t <= 1.001; t += 0.125) {
-      const [x, y] = strikerSpot(sideOf(m), t);
+      const [x, y] = strikerAt(m, t);
       if (spotFree(m, x, y, T.strikerR)) sources.push({ x, y, t });
     }
   } else if (m.hand) {
@@ -69,7 +69,7 @@ function score(m, shot) {
   let v = 0;
   if (r.foul) v -= 120;
   for (const b of r.potted) {
-    const mine = m.game !== 'carrom' || m.variant !== 'classic' && m.variant !== 'discpool' ? true : b.kind === (t ? 'b' : 'w') || b.kind === 'q';
+    const mine = isGiant(m.game) ? targets(m, t).some((x) => x.id === b.id) || m.opening > 0 : !isCarrom(m.game) || m.variant !== 'classic' && m.variant !== 'discpool' ? true : b.kind === (t ? 'b' : 'w') || b.kind === 'q';
     v += mine ? 100 : -70;
     if (m.game === '8ball' && m.groups && b.kind !== 'eight' && b.kind !== m.groups[t]) v -= 140;
   }
@@ -83,7 +83,7 @@ export function* think(m, level = 'medium', seed = Date.now()) {
   const rand = rng(seed | 0), cfg = LEVELS[level], T = tableOf(m);
   let list = candidates(m, rand);
   if (m.breaking && m.variant !== 'challenge') {
-    if (m.game === 'carrom') list = [-0.3, 0, 0.3, 0.6].map((t) => { const [x, y] = strikerSpot(sideOf(m), t); return { angle: Math.atan2(-y, -x), power: 0.95, t, value: 0 }; });
+    if (isCarrom(m.game)) list = [-0.3, 0, 0.3, 0.6].map((t) => ({ angle: aimIn(m, t), power: 0.95, t, value: 0 })); // نحو مركز التشكيلة من موضع المضرب
     else { const c = m.balls[0], b = m.balls[1]; list = [{ angle: Math.atan2(b.y - c.y, b.x - c.x), power: 1, value: 1 }]; }
   }
   let best = null, bv = -1e9, n = 0;
@@ -100,12 +100,12 @@ export function* think(m, level = 'medium', seed = Date.now()) {
   }
   // لا ضربة مباشرة: المس أقرب هدف
   if (!best || bv < 0) {
-    const goals = targets(m), src = m.game === 'carrom' ? strikerSpot(sideOf(m), 0) : [m.balls[0].x, m.balls[0].y];
+    const goals = targets(m), src = isCarrom(m.game) ? strikerAt(m, 0) : [m.balls[0].x, m.balls[0].y];
     for (let i = 0; i < (level === 'easy' ? 3 : 24) && goals.length; i++) {
       const b = goals[i % goals.length];
-      const t = m.game === 'carrom' ? rand() * 1.6 - 0.8 : 0, from = m.game === 'carrom' ? strikerSpot(sideOf(m), t) : src;
+      const t = isCarrom(m.game) ? rand() * 1.6 - 0.8 : 0, from = isCarrom(m.game) ? strikerAt(m, t) : src;
       const s = { angle: Math.atan2(b.y - from[1], b.x - from[0]) + (rand() - 0.5) * 0.25, power: 0.45 + rand() * 0.35, t, value: 0 };
-      if (m.game === 'carrom' && !spotFree(m, ...from, T.strikerR)) continue;
+      if (isCarrom(m.game) && !spotFree(m, ...from, T.strikerR)) continue;
       const v = score(m, s);
       if (v > bv) { bv = v; best = s; }
       yield;

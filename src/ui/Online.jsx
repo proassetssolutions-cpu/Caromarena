@@ -5,7 +5,9 @@ import { AV } from './art.js';
 import { net } from '../net.js';
 import { L } from '../i18n.js';
 
-export const GAMES = () => [['carrom', L('الكيرم', 'Carrom')], ['8ball', '\u200E8 Ball'], ['9ball', '\u200E9 Ball']];
+import { REGIONS, REGION_IDS } from '../engine/regional.js';
+export const GAMES = () => [['carrom', L('الكيرم الكلاسيكي', 'Classic Carrom')], ['8ball', '\u200E8 Ball'], ['9ball', '\u200E9 Ball'], ...REGION_IDS.map((id) => [id, L(REGIONS[id].short.ar, REGIONS[id].short.en) + ' ' + L('ضخم', 'Giant')])];
+const RKEYS = [['billiards', L('البلياردو', 'Billiards')], ['carrom', L('الكلاسيكي', 'Classic')], ...REGION_IDS.map((id) => [id, L(REGIONS[id].short.ar, REGIONS[id].short.en)])];
 export const PRESET = () => [L('👋 مرحباً', '👋 Hello'), L('👏 ضربة رائعة', '👏 Great shot'), L('🍀 بالتوفيق', '🍀 Good luck'), L('😅 أوه!', '😅 Oops!'), L('🤝 لعبة جيدة', '🤝 Good game'), L('⏳ لحظة من فضلك', '⏳ One moment')];
 export const errorText = (code) => ({
   name_taken: L('الاسم محجوز', 'Name is taken'), bad_name: L('الاسم من ٣ إلى ١٦ حرفاً أو رقماً', 'Name: 3–16 letters or digits'), bad_token: L('رمز الاستعادة غير صحيح', 'Wrong recovery code'),
@@ -61,7 +63,7 @@ export default function Online({ s, go }) {
           <div className="panel net">
             <h3>{L('مباراة مصنفة', 'Ranked match')}</h3>
             <p><b>{me.name}</b></p>
-            <p>{L('الكيرم', 'Carrom')}: <b>{me.carrom.rating}</b> · {L('البلياردو', 'Billiards')}: <b>{me.billiards.rating}</b></p>
+            <p className="rates">{RKEYS.map(([k, t]) => <span key={k}>{t}: <b>{(me[k] || {}).rating ?? '—'}</b></span>)}</p>
             {GAMES().map(([g, t]) => <button key={g} className="btn gold" onClick={() => quick(g)}>{t}</button>)}
           </div>
           <div className="panel net">
@@ -93,7 +95,7 @@ export default function Online({ s, go }) {
       )}
       {tab === 'board' && (
         <div className="panel net wide">
-          <div className="row seg-row">{[['billiards', L('البلياردو', 'Billiards')], ['carrom', L('الكيرم', 'Carrom')]].map(([g, t]) => <button key={g} className={'btn' + (boardGame === g ? ' gold' : '')} onClick={() => setBoardGame(g)}>{t}</button>)}</div>
+          <div className="row seg-row">{RKEYS.map(([g, t]) => <button key={g} className={'btn' + (boardGame === g ? ' gold' : '')} aria-pressed={boardGame === g} onClick={() => setBoardGame(g)}>{t}</button>)}</div>
           <div className="list">
             {!board.length && <p className="hint">{L('لا مباريات مصنفة بعد', 'No ranked matches yet')}</p>}
             {board.map((p, i) => <div className={'frow' + (p.id === me.id ? ' mine' : '')} key={p.id}><b>{i + 1}</b><img src={AV[p.avatar]} alt="" /><b>{p.name}</b><small dir="ltr">{p.wins}/{p.games}</small><b>{p.rating}</b></div>)}

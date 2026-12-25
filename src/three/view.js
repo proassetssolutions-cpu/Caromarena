@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { TABLES } from '../engine/physics.js';
+import { setupGiant, addRoom, applyRig, giantDiscTexture, CameraRig } from './giantview.js';
 
 const tex = (w, h, draw) => {
   const c = document.createElement('canvas'); c.width = w; c.height = h;
@@ -66,8 +67,9 @@ const roundRect = (path, w, h, r) => {
 };
 
 export class View {
-  constructor(canvas, { game, look, quality = 'high' }) {
-    this.game = game; this.carrom = game === 'carrom'; this.T = TABLES[this.carrom ? 'carrom' : 'pool']; this.look = look; this.quality = quality;
+  constructor(canvas, { game, look, quality = 'high', giant = null, room = null, opponent = null }) {
+    this.game = game; this.giant = giant; this.carrom = game === 'carrom' || !!giant; this.T = TABLES[giant ? giant.id : this.carrom ? 'carrom' : 'pool']; this.look = look; this.quality = quality;
+    this.rig = new CameraRig(); this.roomCfg = room; this.opponent = opponent; this.intro = giant ? 0.7 : room ? 1 : 0; this.introLen = this.intro; // افتتاح سينمائي قصير
     const R = (this.renderer = new THREE.WebGLRenderer({ canvas, antialias: quality !== 'low', alpha: true, powerPreference: 'high-performance', preserveDrawingBuffer: !!import.meta.env.VITE_E2E }));
     R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.02;
     R.shadowMap.enabled = quality !== 'low'; R.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -82,14 +84,20 @@ export class View {
     light.position.set(-30 * u, 90 * u, 25 * u); light.castShadow = true;
     const sh = light.shadow; sh.mapSize.setScalar(quality === 'high' ? 2048 : 1024); sh.radius = 3; sh.bias = -0.0005; sh.normalBias = 0.3;
     Object.assign(sh.camera, { left: -55 * u, right: 55 * u, top: 50 * u, bottom: -50 * u, near: 10, far: 200 * u });
-    this.scene.add(light, new THREE.HemisphereLight('#fff3df', look.arena.a, 0.55));
-    for (const [x, c] of [[-40, '#ffd9a0'], [40, '#b9a0ff']]) { const p = new THREE.PointLight(c, 900 * u * u, 0, 2); p.position.set(x * u, 40 * u, -30 * u); this.scene.add(p); }
-    this.carrom ? this.buildBoard() : this.buildTable();
+    if (!setupGiant(this, giant)) {
+      this.scene.add(light, new THREE.HemisphereLight('#fff3df', look.arena.a, 0.55));
+      for (const [x, c] of [[-40, '#ffd9a0'], [40, '#b9a0ff']]) { const p = new THREE.PointLight(c, 900 * u * u, 0, 2); p.position.set(x * u, 40 * u, -30 * u); this.scene.add(p); }
+      this.carrom ? this.buildBoard() : this.buildTable();
+    }
     this.meshes = new Map(); this.drops = []; this.sparks = []; this.trail = [];
     this.buildCue(); this.buildGuide();
     this.ray = new THREE.Raycaster(); this.plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -this.T.R * (this.carrom ? 0.4 : 1));
+    this.plane.constant = -this.T.R * 0.4; // الكيرم يُمسك من وجه القرص العلوي
     this.mode = 'angle'; this.yaw = 0; this.focus = new THREE.Vector3(); this.want = { pos: new THREE.Vector3(), look: new THREE.Vector3() };
     this.first = true;
+    if (room || giant) addRoom(this, room, 0, opponent);
+    // الكاميرا تبدأ من منظور الجلوس في اللوح الضخم، ومن المنظور المائل في الكلاسيكي
+    this.rig.preset(giant || room ? 'seated' : 'angle');
   }
 
   buildTable() {
@@ -182,6 +190,7 @@ export class View {
   }
 
   floor(y) {
+    if (this.roomCfg) return; // الأرضية ترسمها الغرفة
     const t = tex(512, 512, (g, w) => { const gr = g.createRadialGradient(w / 2, w / 2, 20, w / 2, w / 2, w / 2); gr.addColorStop(0, this.look.arena.a); gr.addColorStop(0.6, this.look.arena.b); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, w); });
     const f = new THREE.Mesh(new THREE.PlaneGeometry(260 * this.unit, 220 * this.unit), std({ map: t, roughness: 0.8, transparent: true, envMapIntensity: 0.1 }));
     f.rotation.x = -Math.PI / 2; f.position.y = y; f.receiveShadow = true; this.scene.add(f);
@@ -193,11 +202,16 @@ export class View {
     if (m) this.scene.remove(m);
     const L = this.look;
     if (this.carrom) {
-      const s = b.kind === 's', h = s ? 1.15 : 0.85;
+      const s = b.kind === 's', h = this.giant ? b.r * (s ? 0.42 : 0.36) : s ? 1.15 : 0.85;
       const color = s ? L.striker.main : L.coins[b.kind], ring = s ? L.striker.ring : b.kind === 'w' ? '#b58b58' : '#e2c07a';
-      const top = std({ map: discTexture(color, ring, s ? L.striker.points : 0), roughness: 0.25, metalness: s ? 0.25 : 0.05 });
-      const side = std({ color, roughness: 0.3, metalness: s ? 0.4 : 0.05 });
-      m = new THREE.Mesh(new THREE.CylinderGeometry(b.r, b.r, h, 40), [side, top, side]);
+      let top = std({ map: discTexture(color, ring, s ? L.striker.points : 0), roughness: 0.25, metalness: s ? 0.25 : 0.05 }), side = std({ color, roughness: 0.3, metalness: s ? 0.4 : 0.05 });
+      if (this.giant) {
+        // قطع كل نمط بمقاسها ومادتها: حجر مصقول، خشب، عاج، معدن للمضرب
+        const gl = this.giant.look, st = this.giant.style, col = s ? gl.stri : gl[b.kind], metal = false;
+        top = std({ map: giantDiscTexture(b, gl, st), roughness: st === 'wood' ? 0.5 : 0.36, metalness: 0 });
+        side = std({ color: col, roughness: st === 'wood' ? 0.5 : 0.36, metalness: 0 });
+      }
+      m = new THREE.Mesh(new THREE.CylinderGeometry(b.r, b.r, h, this.giant ? 48 : 40), [side, top, side]);
       m.userData.h = h / 2 + 0.06;
     } else {
       const mode = L.balls.tint;
@@ -219,13 +233,13 @@ export class View {
       m.visible = b.on;
       if (!b.on) { m.userData.last = [b.x, b.y]; continue; }
       const [lx, ly] = m.userData.last, dx = b.x - lx, dy = b.y - ly, d = Math.hypot(dx, dy);
-      if (!this.carrom && d > 0.001 && d < 8) m.rotateOnWorldAxis(new THREE.Vector3(dy / d, 0, -dx / d), d / b.r);
+      if (!this.giant && (!this.carrom) && d > 0.001 && d < 8) { const ax = m.userData.axis ||= new THREE.Vector3(); m.rotateOnWorldAxis(ax.set(dy / d, 0, -dx / d), Math.min(0.3, d / b.r)); }
       m.position.set(b.x, m.userData.h, b.y); m.userData.last = [b.x, b.y];
     }
     for (const [id, m] of this.meshes) if (!seen.has(id)) m.visible = false;
     for (let i = this.drops.length - 1; i >= 0; i--) {
       const d = this.drops[i]; d.t += dt;
-      d.m.position.y -= dt * (this.carrom ? 9 : 24); d.m.position.x += (d.x - d.m.position.x) * Math.min(1, dt * 12); d.m.position.z += (d.y - d.m.position.z) * Math.min(1, dt * 12);
+      d.m.position.y -= dt * this.unit * (this.carrom ? 9 : 24); d.m.position.x += (d.x - d.m.position.x) * Math.min(1, dt * 12); d.m.position.z += (d.y - d.m.position.z) * Math.min(1, dt * 12);
       d.m.scale.setScalar(Math.max(0.4, 1 - d.t * 1.6));
       if (d.t > 0.4) { d.m.visible = false; d.m.scale.setScalar(1); this.drops.splice(i, 1); }
     }
@@ -282,15 +296,16 @@ export class View {
   }
   segment(l, x1, y1, x2, y2) {
     const d = Math.hypot(x2 - x1, y2 - y1);
-    l.visible = d > 0.3;
-    l.scale.set(d, 1, this.carrom ? 0.3 : 0.7);
-    l.position.set((x1 + x2) / 2, this.carrom ? 0.7 : this.T.R, (y1 + y2) / 2);
+    l.visible = d > 0.3 && Number.isFinite(d) && Number.isFinite(x1) && Number.isFinite(y1) && Number.isFinite(x2) && Number.isFinite(y2);
+    const u = this.unit;
+    l.scale.set(d, 1, u * (this.carrom ? 0.3 : 0.7));
+    l.position.set((x1 + x2) / 2, this.carrom ? (this.giant ? this.T.R * 0.4 + 0.05 : 0.7) : this.T.R, (y1 + y2) / 2);
     l.rotation.y = -Math.atan2(y2 - y1, x2 - x1);
   }
   hide() { for (const l of this.lines) l.visible = false; this.ghost.visible = false; this.cue.visible = false; }
   /* خطوط التصويب: حتى أول تلامس، ثم اتجاه الكرة المصابة وانحراف الضاربة */
   aim(balls, from, angle, pull, fx, power = 0) {
-    const T = this.T, r = this.carrom ? T.strikerR : T.R, dx = Math.cos(angle), dy = Math.sin(angle);
+    const T = this.T, r = this.carrom ? T.strikerR : T.R, dx = Math.cos(angle), dy = Math.sin(angle), u = this.unit, gh = this.giant ? this.T.R * 0.4 + 0.06 : 0.72;
     let best = 1e9, hit = null;
     for (const b of balls) {
       if (!b.on || b.kind === 'cue' || b.kind === 's') continue;
@@ -305,10 +320,11 @@ export class View {
     const wy = dy > 0 ? (T.H / 2 - r - from[1]) / dy : dy < 0 ? (-T.H / 2 + r - from[1]) / dy : 1e9;
     const wall = Math.max(0, Math.min(wx, wy));
     if (wall < best) { best = wall; hit = null; }
+    if (this.giant) { const ex = from[0] + dx * best, ey = from[1] + dy * best, p = T.pockets.find((q) => (q.x - ex) ** 2 + (q.y - ey) ** 2 < q.r * q.r); if (p) best = Math.hypot(p.x - from[0], p.y - from[1]); }
     const max = fx.aim * (this.carrom ? 0.45 : 1), len = Math.min(best, max);
     this.segment(this.lines[0], from[0] + dx * r, from[1] + dy * r, from[0] + dx * Math.max(r, len), from[1] + dy * Math.max(r, len));
     const gx = from[0] + dx * best, gy = from[1] + dy * best;
-    this.ghost.visible = best <= max; this.ghost.position.set(gx, this.carrom ? 0.72 : T.R, gy);
+    this.ghost.visible = best <= max; this.ghost.position.set(gx, this.carrom ? gh : T.R, gy);
     this.lines[1].visible = this.lines[2].visible = false;
     if (hit && best <= max) {
       const nx = (hit.x - gx) / (r + hit.r), ny = (hit.y - gy) / (r + hit.r), a = fx.accuracy * (this.carrom ? 0.55 : 1), c = fx.control * (this.carrom ? 0.55 : 1);
@@ -318,7 +334,7 @@ export class View {
     }
     // مؤشر القوة: سهم خلف الضاربة
     this.lines[3].visible = false;
-    if (this.carrom) { if (power > 0.02) this.segment(this.lines[3], from[0] - dx * r, from[1] - dy * r, from[0] - dx * (r + power * 17), from[1] - dy * (r + power * 17)); }
+    if (this.carrom) { if (power > 0.02) this.segment(this.lines[3], from[0] - dx * r, from[1] - dy * r, from[0] - dx * (r + power * 17 * u), from[1] - dy * (r + power * 17 * u)); }
     else {
       this.cue.visible = true;
       this.cue.position.set(from[0] - dx * (r + 1 + pull * 22), T.R, from[1] - dy * (r + 1 + pull * 22));
@@ -354,7 +370,22 @@ export class View {
     return { pos: look.clone().addScaledVector(dir, hi), look: look.clone() };
   }
   setCamera(mode, yaw = 0) { if (mode !== this.mode || yaw !== this.yaw) { this.mode = mode; this.yaw = yaw; this.cached = null; } }
+  /* تدوير الكاميرا الحرة: لا يمس الضربة. يعيد true إن كانت الكاميرا حُرّكت */
+  orbit(dx, dy) { this.rig.rotate(dx, dy); this.cached = null; return true; }
+  zoomBy(k) { this.rig.dolly(k); this.cached = null; }
+  panBy(dx, dy) { const k = (this.camera.position.y - this.plane.constant) * 0.0011; this.rig.panBy(dx, dy, k); this.cached = null; }
+  setView(v) { this.rig.preset(v); this.rig.pitchOffset = 0; this.cached = null; }
+  resetView() { this.rig.pitchOffset = 0; this.rig.yaw = 0; this.rig.zoom = 1; this.rig.pan = [0, 0]; this.rig.reset(); this.cached = null; }
+  setRoom(room, seatYaw, opponent) { this.roomCfg = room; addRoom(this, room, seatYaw, opponent); this.cached = null; }
   moveCamera(dt, follow, angle) {
+    if (this.rig) {
+      let yaw = this.yaw, introK = 1;
+      if (this.intro > 0) { this.intro -= dt; const t = Math.max(0, this.intro) / (this.introLen || 1); yaw += (1 - t) * (1 - t) * 0.85; introK = 1 + t * t * 0.22; }
+      const followOn = this.mode === 'follow' && follow;
+      this.followFrame = followOn ? this.followWanted(follow, angle) : null;
+      applyRig(this, this.rig, yaw, dt, followOn ? follow : null, angle);
+      return;
+    }
     let want;
     if (this.mode === 'follow' && follow) {
       const d = this.carrom ? 34 : 75, up = this.carrom ? 30 : 58;
@@ -368,6 +399,12 @@ export class View {
     this.first = false;
     this.want.pos.lerp(want.pos, k); this.want.look.lerp(want.look, k);
     this.camera.position.copy(this.want.pos); this.camera.lookAt(this.want.look);
+  }
+  followWanted(follow, angle) {
+    // كاميرا «خلف الضربة» بلوح ضخم: العين فوق خط الرمي إلى الخلف، والنظر إلى حيث ستسير الضربة لا إلى قلب اللوح
+    if (this.giant) { const [hx, hz] = this.outer, ext = Math.max(hx, hz), d = ext * 0.72, back = ext * 0.95, look = Math.min(ext * 0.55, ext * 0.2 + Math.hypot(follow[0], follow[1]) * 0.4); return { pos: new THREE.Vector3(follow[0] - Math.cos(angle) * back, ext * 1.05, follow[1] - Math.sin(angle) * back), look: new THREE.Vector3(follow[0] + Math.cos(angle) * look, 0, follow[1] + Math.sin(angle) * look) }; }
+    const T = this.T, base = this.carrom ? 1 : 3, d = base * (this.carrom ? 21 : 25), up = base * (this.carrom ? 19 : 19);
+    return { pos: new THREE.Vector3(follow[0] - Math.cos(angle) * d, up, follow[1] - Math.sin(angle) * d), look: new THREE.Vector3(follow[0] + Math.cos(angle) * d * 0.55, 0, follow[1] + Math.sin(angle) * d * 0.55) };
   }
   point(clientX, clientY) {
     const r = this.renderer.domElement.getBoundingClientRect(), p = new THREE.Vector3();
