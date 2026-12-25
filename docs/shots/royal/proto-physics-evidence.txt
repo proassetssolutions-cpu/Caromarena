@@ -1,0 +1,40 @@
+
+=== SHOT A (break, speed 310 toward cluster) ===
+start speed 310.0 cm/s | sim steps 1170 (1.95s) | hits 52 | rail bounces 11 | pocketed 3 | on board 17/20
+NaN: false | max excursion beyond edge while on: 0.000 cm | final max speed on board: 0.00
+striker trajectory samples (t, x, y, speed, coinsOnBoard):
+  t=0 x=-7.8 y=29.2 speed=309.9 on=20
+  t=0.05 x=-3.2 y=15.3 speed=65.9 on=20
+  t=0.1 x=-2.3 y=13 speed=41.5 on=20
+  t=0.15 x=-1.6 y=12.1 speed=14.8 on=20
+  t=0.2 x=-1.2 y=11.6 speed=11.9 on=20
+  t=0.25 x=-0.8 y=11.2 speed=9.1 on=20
+  t=0.3 x=-0.6 y=10.9 speed=6.2 on=20
+  t=0.35 x=-0.4 y=10.8 speed=3.4 on=20
+  t=0.4 x=-0.3 y=10.7 speed=0.5 on=19
+  t=0.45 x=-0.3 y=10.7 speed=0 on=19
+  t=0.5 x=-0.3 y=10.7 speed=0 on=19
+  t=0.55 x=-0.3 y=10.7 speed=0 on=19
+  t=0.6 x=-0.3 y=10.7 speed=0 on=19
+  t=0.65 x=-0.3 y=10.7 speed=0 on=18
+
+=== SHOT B (gentle, speed 110 same line) ===
+start speed 110.0 cm/s | sim steps 723 (1.21s) | hits 55 | rail bounces 1 | pocketed 0 | on board 20/20
+NaN: false | max excursion beyond edge while on: 0.000 cm | final max speed on board: 0.00
+striker trajectory samples (t, x, y, speed, coinsOnBoard):
+  t=0 x=-7.9 y=29.5 speed=109.9 on=20
+  t=0.05 x=-6.2 y=24.4 speed=107 on=20
+  t=0.1 x=-4.5 y=19.4 speed=104.2 on=20
+  t=0.15 x=-3.4 y=15.5 speed=21.3 on=20
+  t=0.2 x=-3.5 y=14.9 speed=9.4 on=20
+  t=0.25 x=-3.6 y=14.5 speed=6.5 on=20
+  t=0.3 x=-3.6 y=14.3 speed=1.8 on=20
+  t=0.35 x=-3.6 y=14.3 speed=0 on=20
+  t=0.4 x=-3.6 y=14.3 speed=0 on=20
+  t=0.45 x=-3.6 y=14.3 speed=0 on=20
+  t=0.5 x=-3.6 y=14.3 speed=0 on=20
+  t=0.55 x=-3.6 y=14.3 speed=0 on=20
+  t=0.6 x=-3.6 y=14.3 speed=0 on=20
+  t=0.65 x=-3.6 y=14.3 speed=0 on=20
+
+SUMMARY [{"hits":52,"rails":11,"pots":3,"nan":false,"maxOut":0,"steps":1170},{"hits":55,"rails":1,"pots":0,"nan":false,"maxOut":0,"steps":723}]

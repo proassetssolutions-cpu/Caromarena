@@ -1,0 +1,294 @@
+// نموذج أولي مستقل لنمط ROYAL MARBLE CARROM — مرحلة B/C من التكليف. لا يتصل باللعبة ولا يغيّر أي نمط قائم.
+// كل المقاسات بوحدة نصف قطر القطعة (مبدئية، من دراسة الفيديو المرجعي) وتُضرب في R=2.2 سم للعرض.
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { tex, wood, seeded, std, box } from '../src/three/giant.js';
+import { giant, step, DT, ball } from '../src/engine/physics.js';
+
+/* معالم النموذج الأولي (مبدئية — انظر docs/ROYAL-MARBLE-PHASE-A.md) */
+const T = giant({ id: 'royalproto', R: 2.2, W: 52, H: 36, striker: 2.6, mass: 1, strikerM: 3.4, pocket: 1.5, corner: 1.15, base: 13.5, baseX: 16, rail: 4.5, depth: 1.9, seat: 'h', ink: 'royal', roll: 26, ballE: 0.9, railE: 0.68, max: 150 });
+const R = T.R, W2 = T.W / 2, H2 = T.H / 2;
+
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#14100c');
+scene.fog = new THREE.Fog('#14100c', 420, 900);
+const pm = new THREE.PMREMGenerator(renderer);
+scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; pm.dispose();
+scene.environmentIntensity = 0.55;
+const camera = new THREE.PerspectiveCamera(38, 1, 1, 2000);
+
+scene.add(new THREE.HemisphereLight('#fff1da', '#2a1a10', 0.55));
+const key = new THREE.DirectionalLight('#ffe7c4', 1.9);
+key.position.set(-70, 130, 45); key.castShadow = true;
+Object.assign(key.shadow.camera, { left: -95, right: 95, top: 95, bottom: -95, near: 20, far: 380 });
+key.shadow.camera.updateProjectionMatrix();
+key.shadow.mapSize.setScalar(2048); key.shadow.radius = 2; key.shadow.bias = -0.0004; key.shadow.normalBias = 0.15;
+scene.add(key);
+for (const [x, c] of [[-80, '#ffd9a0'], [80, '#bcd4ff']]) { const p = new THREE.PointLight(c, 3200, 0, 2); p.position.set(x, 70, -55); scene.add(p); }
+
+/* ---------- وجه السيراميك الأخضر المصقول مع خطوط الفيديو ---------- */
+function faceTexture() {
+  const k = 1536 / T.W, w = 1536, h = Math.round(T.H * k);
+  return tex(w, h, (g) => {
+    const rnd = seeded(31);
+    const X = (v) => (v + W2) * k, Y = (v) => (v + H2) * k;
+    g.fillStyle = '#173b2d'; g.fillRect(0, 0, w, h);
+    // تموجات حجرية كبيرة بدرجات الأخضر والرمادي
+    const tones = ['#1d4636', '#123026', '#20503c', '#2a5a44', '#1a3a30', '#26443a'];
+    for (let i = 0; i < 520; i++) {
+      g.fillStyle = tones[i % tones.length]; g.globalAlpha = 0.05 + rnd() * 0.09;
+      g.beginPath(); g.ellipse(rnd() * w, rnd() * h, 30 + rnd() * 190, 16 + rnd() * 90, rnd() * Math.PI, 0, 7); g.fill();
+    }
+    g.globalAlpha = 1;
+    // عروق فاتحة متعرجة بزوايا عشوائية (كالرخام الأخضر في المرجع) — مشية عشوائية لا موجات أفقية منتظمة
+    for (let i = 0; i < 34; i++) {
+      const light = i % 4 !== 0;
+      g.strokeStyle = light ? `rgba(214,228,214,${0.07 + rnd() * 0.15})` : `rgba(6,18,12,${0.12 + rnd() * 0.15})`;
+      g.lineWidth = 0.7 + rnd() * rnd() * 3.0;
+      let x = rnd() * w, y = rnd() * h, a = rnd() * Math.PI * 2;
+      g.beginPath(); g.moveTo(x, y);
+      for (let sLine = 0; sLine < 26; sLine++) {
+        a += (rnd() - 0.5) * 0.55;
+        x += Math.cos(a) * (22 + rnd() * 30); y += Math.sin(a) * (22 + rnd() * 30);
+        g.lineTo(x, y);
+        if (x < -30 || x > w + 30 || y < -30 || y > h + 30) break;
+      }
+      g.stroke();
+    }
+    // فواصل بلاطات سيراميك خفيفة جداً (ألواح كبيرة) — قابلة للتعديل
+    g.strokeStyle = 'rgba(0,0,0,.27)'; g.lineWidth = 1.8;
+    for (const fx of [1 / 3, 2 / 3]) { g.beginPath(); g.moveTo(w * fx, 0); g.lineTo(w * fx, h); g.stroke(); }
+    g.beginPath(); g.moveTo(0, h / 2); g.lineTo(w, h / 2); g.stroke();
+    g.strokeStyle = 'rgba(255,255,255,.05)'; g.lineWidth = 1;
+    for (const fx of [1 / 3, 2 / 3]) { g.beginPath(); g.moveTo(w * fx + 2, 0); g.lineTo(w * fx + 2, h); g.stroke(); }
+    // لمعة مصقولة قطرية خفيفة
+    const gr = g.createLinearGradient(0, h, w, 0);
+    gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.42, 'rgba(255,255,255,.055)'); gr.addColorStop(0.58, 'rgba(255,255,255,.055)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, w, h);
+
+    /* الخطوط البيضاء كما في الفيديو: إطار مزدوج، قطران بأسهم إلى الداخل، دائرة مركزية، خطا لاعبين مزدوجان */
+    g.strokeStyle = '#f0ead8'; g.fillStyle = '#f0ead8'; g.lineCap = 'round';
+    const lw = Math.max(2.4, R * 0.16 * k);
+    const inset1 = R * 1.05, inset2 = R * 1.85;
+    g.lineWidth = lw; g.strokeRect(X(-W2 + inset1), Y(-H2 + inset1), (T.W - inset1 * 2) * k, (T.H - inset1 * 2) * k);
+    g.lineWidth = lw * 0.5; g.strokeRect(X(-W2 + inset2), Y(-H2 + inset2), (T.W - inset2 * 2) * k, (T.H - inset2 * 2) * k);
+    // القطران
+    for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+      const x0 = -sx * (W2 - inset2), y0 = -sy * (H2 - inset2);
+      g.lineWidth = lw * 0.8; g.beginPath(); g.moveTo(X(x0), Y(y0)); g.lineTo(X(sx * R * 1.55), Y(sy * R * 1.55)); g.stroke();
+      // رأس سهم مفرغ عند ٦٢٪ من القطر يشير إلى المركز
+      const ax = x0 * 0.38, ay = y0 * 0.38, dx = -x0, dy = -y0, L = Math.hypot(dx, dy), ux = dx / L, uy = dy / L;
+      const al = R * 1.5 * k, aw = R * 0.85 * k;
+      g.beginPath();
+      g.moveTo(X(ax) + ux * al, Y(ay) + uy * al);
+      g.lineTo(X(ax) - uy * aw, Y(ay) + ux * aw);
+      g.lineTo(X(ax) + uy * aw, Y(ay) - ux * aw);
+      g.closePath(); g.stroke();
+    }
+    // الدائرة المركزية المزدوجة الصغيرة
+    g.lineWidth = lw * 0.9; g.beginPath(); g.arc(X(0), Y(0), R * 3.1 * k, 0, 7); g.stroke();
+    g.lineWidth = lw * 0.55; g.beginPath(); g.arc(X(0), Y(0), R * 1.55 * k, 0, 7); g.stroke();
+    // خطا اللاعبين المزدوجان على الضلعين الطويلين مع شرطتين عند الطرفين
+    for (const s of [1, -1]) {
+      for (const o of [-1, 1]) {
+        g.lineWidth = lw * 0.8; g.beginPath();
+        g.moveTo(X(-T.baseX), Y(s * T.baseY + o * R * 0.38)); g.lineTo(X(T.baseX), Y(s * T.baseY + o * R * 0.38)); g.stroke();
+      }
+      for (const e of [-1, 1]) {
+        g.lineWidth = lw; g.beginPath();
+        g.moveTo(X(e * T.baseX), Y(s * T.baseY - R * 0.85)); g.lineTo(X(e * T.baseX), Y(s * T.baseY + R * 0.85)); g.stroke();
+      }
+    }
+  });
+}
+
+/* ---------- الطاولة: سيراميك + إطار خشبي عريض + جيوب + برشامات ---------- */
+const face = new THREE.Mesh(new THREE.PlaneGeometry(T.W, T.H),
+  new THREE.MeshPhysicalMaterial({ map: faceTexture(), roughness: 0.37, clearcoat: 0.55, clearcoatRoughness: 0.3, envMapIntensity: 0.72 }));
+face.rotation.x = -Math.PI / 2; face.position.y = 0.04; face.receiveShadow = true; scene.add(face);
+
+const fw = T.rail * R, fh = 4.4; // عرض الإطار وارتفاعه فوق السطح (سم)
+const woodMat = std({ map: tex(1024, 160, (g, w, h) => wood(g, w, h, '#7c3b1f', 5, 240)), roughness: 0.34, metalness: 0.03, envMapIntensity: 0.5 });
+const woodTop = std({ color: '#8a4826', roughness: 0.3, metalness: 0.03, envMapIntensity: 0.6 });
+const brass = std({ color: '#b08d57', metalness: 0.85, roughness: 0.34 });
+const darkMetal = std({ color: '#55504a', metalness: 0.9, roughness: 0.32 });
+const cut = (T.pocketScale + 0.62) * R * 1.2;
+const railBox = (len, x, z, rot) => {
+  const grp = new THREE.Group();
+  const m = box(len, fh, fw, woodMat, 0, fh / 2 - 0.7, 0); grp.add(m);
+  const cap = box(len, 0.7, fw * 0.42, woodTop, 0, fh - 0.7, -fw * 0.24); grp.add(cap);
+  grp.position.set(x, 0, z); grp.rotation.y = rot; scene.add(grp);
+};
+railBox(T.W - cut * 2, 0, -(H2 + fw * 0.34), 0);
+railBox(T.W - cut * 2, 0, H2 + fw * 0.34, 0);
+railBox(T.H - cut * 2, -(W2 + fw * 0.34), 0, Math.PI / 2);
+railBox(T.H - cut * 2, W2 + fw * 0.34, 0, Math.PI / 2);
+for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+  scene.add(box(fw * 0.78, fh * 1.02, fw * 0.78, woodMat, sx * (W2 + fw * 0.3), fh / 2 - 0.75, sz * (H2 + fw * 0.3)));
+  // غطاء زاوية معدني رقيق مستوٍ مع سطح كتلة الزاوية (مبدئي — الشريط الفاتح في الفيديو عند زاوية بعيدة واحدة)
+  scene.add(box(fw * 0.6, 0.35, fw * 0.6, woodTop, sx * (W2 + fw * 0.3), fh - 0.54, sz * (H2 + fw * 0.3)));
+}
+// برشامات معدنية على سطح الإطار
+for (const zSide of [-1, 1]) for (const fx of [-0.42, -0.14, 0.14, 0.42]) {
+  const rv = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.58, 0.35, 16), darkMetal);
+  rv.position.set(fx * T.W, fh - 0.68, zSide * (H2 + fw * 0.34)); rv.castShadow = true; scene.add(rv);
+}
+// الجيوب (مبدئية — وجودها يحتاج تأكيد المالك)
+const blackMat = std({ color: '#050403', roughness: 1 });
+for (const p of T.pockets) {
+  const hole = new THREE.Mesh(new THREE.CircleGeometry(p.r * 1.04, 36), blackMat);
+  hole.rotation.x = -Math.PI / 2; hole.position.set(p.x, 0.07, p.y); scene.add(hole);
+  const wall = new THREE.Mesh(new THREE.CylinderGeometry(p.r * 0.98, p.r * 0.8, 3.4, 28, 1, true), std({ color: '#0a0806', roughness: 0.85, side: THREE.BackSide }));
+  wall.position.set(p.x, -1.6, p.y); scene.add(wall);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(p.r * 1.06, 0.42, 10, 44), brass);
+  rim.rotation.x = Math.PI / 2; rim.position.set(p.x, 0.16, p.y); rim.castShadow = true; scene.add(rim);
+}
+// جسم الطاولة والأرجل والأرضية
+scene.add(box(T.W + fw * 1.7, 6.5, T.H + fw * 1.7, std({ color: '#331a0d', roughness: 0.62 }), 0, -3.4, 0));
+const legMat = std({ color: '#4a2412', roughness: 0.5 });
+for (const sx of [-1, 1]) for (const sz of [-1, 1]) scene.add(box(8, 44, 8, legMat, sx * (W2 - 4), -28, sz * (H2 - 4)));
+const floor = new THREE.Mesh(new THREE.CircleGeometry(420, 48), std({ color: '#191410', roughness: 0.95 }));
+floor.rotation.x = -Math.PI / 2; floor.position.y = -50; floor.receiveShadow = true; scene.add(floor);
+const rug = new THREE.Mesh(new THREE.PlaneGeometry(T.W * 2.1, T.H * 2.5), std({ color: '#33231a', roughness: 1 }));
+rug.rotation.x = -Math.PI / 2; rug.position.y = -49.8; rug.receiveShadow = true; scene.add(rug);
+
+/* ---------- القطع والحلقة ---------- */
+function coinTexture(kind) {
+  const col = kind === 'w' ? '#e9e0bc' : kind === 'q' ? '#c81f2c' : '#17181a';
+  const ring = kind === 'b' ? '#c9a45c' : kind === 'q' ? '#f2d38a' : '#a4834e';
+  return tex(256, 256, (g) => {
+    g.fillStyle = col; g.fillRect(0, 0, 256, 256);
+    const gr = g.createRadialGradient(100, 92, 8, 128, 128, 130);
+    gr.addColorStop(0, 'rgba(255,255,255,.20)'); gr.addColorStop(1, 'rgba(0,0,0,.18)');
+    g.fillStyle = gr; g.fillRect(0, 0, 256, 256);
+    g.strokeStyle = ring; g.lineWidth = 9; g.beginPath(); g.arc(128, 128, 104, 0, 7); g.stroke();
+    g.lineWidth = 4; g.beginPath(); g.arc(128, 128, 72, 0, 7); g.stroke();
+    g.fillStyle = ring; g.beginPath(); g.arc(128, 128, kind === 'q' ? 26 : 15, 0, 7); g.fill();
+    if (kind === 'q') { g.fillStyle = col; g.beginPath(); g.arc(128, 128, 11, 0, 7); g.fill(); }
+  });
+}
+const coinMats = {};
+for (const k of ['w', 'b', 'q']) {
+  coinMats[k] = {
+    top: new THREE.MeshPhysicalMaterial({ map: coinTexture(k), roughness: 0.32, clearcoat: 0.65, clearcoatRoughness: 0.3, envMapIntensity: 0.8 }),
+    side: new THREE.MeshPhysicalMaterial({ color: k === 'w' ? '#d8cc9e' : k === 'q' ? '#a81a26' : '#232427', roughness: 0.4, clearcoat: 0.4, envMapIntensity: 0.6 }),
+  };
+}
+const coinGeo = new THREE.CylinderGeometry(R, R * 0.97, 0.95, 44);
+const ringGeo = new THREE.TorusGeometry(T.strikerR - 0.85, 0.85, 22, 72);
+const ringMat = new THREE.MeshPhysicalMaterial({ color: '#a51fb8', roughness: 0.27, metalness: 0.12, clearcoat: 1, clearcoatRoughness: 0.18, envMapIntensity: 1.15 });
+const ringInner = new THREE.MeshPhysicalMaterial({ color: '#7c148e', roughness: 0.38, metalness: 0.1, clearcoat: 0.7, envMapIntensity: 0.9 });
+
+let balls = [], meshes = new Map(), dropT = new Map();
+const ringOf = (n, gapUnits, offA) => { const rad = (gapUnits / (2 * Math.sin(Math.PI / n))) * R; return Array.from({ length: n }, (_, i) => { const a = offA + (i / n) * Math.PI * 2; return { x: Math.cos(a) * rad, y: Math.sin(a) * rad }; }); };
+function reset() {
+  balls = [];
+  let id = 1;
+  const add = (kind, x, y) => balls.push(ball(id++, kind, x, y, kind === 's' ? T.strikerR : R, kind === 's' ? T.strikerM : T.coinM));
+  add('q', 0, 0);
+  ringOf(6, 2.05, Math.PI / 6).forEach((c, i) => add(i % 2 ? 'b' : 'w', c.x, c.y));
+  ringOf(12, 2.05, 0).forEach((c, i) => add(i % 2 ? 'w' : 'b', c.x, c.y));
+  add('s', -8, T.baseY);
+  for (const m of meshes.values()) scene.remove(m);
+  meshes.clear(); dropT.clear();
+  for (const b of balls) {
+    let m;
+    if (b.kind === 's') {
+      m = new THREE.Group();
+      const tor = new THREE.Mesh(ringGeo, ringMat); tor.rotation.x = Math.PI / 2; tor.scale.set(1, 1, 0.58); tor.castShadow = tor.receiveShadow = true; m.add(tor);
+      const groove = new THREE.Mesh(new THREE.TorusGeometry(T.strikerR - 0.85, 0.86, 12, 72), ringInner);
+      groove.rotation.x = Math.PI / 2; groove.scale.set(0.965, 0.965, 0.3); groove.position.y = 0.34; m.add(groove);
+      m.userData.h = 0.52;
+    } else {
+      m = new THREE.Mesh(coinGeo, [coinMats[b.kind].side, coinMats[b.kind].top, coinMats[b.kind].side]);
+      m.castShadow = m.receiveShadow = true; m.userData.h = 0.5;
+    }
+    meshes.set(b.id, m); scene.add(m);
+  }
+  syncMeshes(0);
+}
+function syncMeshes(dt) {
+  for (const b of balls) {
+    const m = meshes.get(b.id); if (!m) continue;
+    if (!b.on) {
+      const t = (dropT.get(b.id) || 0) + dt;
+      dropT.set(b.id, t);
+      m.position.y = m.userData.h - t * 9;
+      m.scale.setScalar(Math.max(0.55, 1 - t * 1.4));
+      if (t > 0.42) m.visible = false;
+      continue;
+    }
+    m.visible = true; m.scale.setScalar(1);
+    m.position.set(b.x, m.userData.h, b.y);
+  }
+}
+
+/* ---------- الكاميرا ---------- */
+let camPos = new THREE.Vector3(0, 150, 0.01), camLook = new THREE.Vector3(0, 0, 0), clipOrbit = false, az = 0;
+function setCam(name) {
+  clipOrbit = false;
+  const P = (x, y, z, lx = 0, ly = 0, lz = 0) => { camPos.set(x, y, z); camLook.set(lx, ly, lz); };
+  if (name === 'top') P(0, 158, 0.01);
+  else if (name === 'seated') P(0, 46, 92, 0, 0, -12);
+  else if (name === 'side') P(122, 20, 0, 0, 2, 0);
+  else if (name.startsWith('corner')) {
+    const a = Math.PI / 4 + Number(name.slice(6)) * Math.PI / 2, d = 162, el = 0.68;
+    P(Math.cos(a) * d * Math.cos(el), d * Math.sin(el), Math.sin(a) * d * Math.cos(el));
+  }
+  else if (name === 'closeWood') P(W2 + 30, 52, H2 + 52, W2 - 6, 0, H2 - 6);
+  else if (name === 'closeCoins') P(-24, 60, 80, -3, 0, 13);
+  applyCam();
+}
+function applyCam() { camera.position.copy(camPos); camera.lookAt(camLook); }
+function orbitCam(dt) {
+  az += dt * 0.16;
+  const d = 132, el = 0.62;
+  camPos.set(Math.sin(az) * d * Math.cos(el), d * Math.sin(el), Math.cos(az) * d * Math.cos(el));
+  camLook.set(0, 0, 0); applyCam();
+}
+
+/* ---------- الضربة والتشغيل ---------- */
+function shoot() {
+  const s = balls.find((b) => b.kind === 's');
+  if (!s || !s.on) return;
+  const tx = 3, ty = -3, dx = tx - s.x, dy = ty - s.y, L = Math.hypot(dx, dy), sp = 310;
+  s.vx = (dx / L) * sp; s.vy = (dy / L) * sp;
+  clipOrbit = true; az = 0;
+}
+const ev = [];
+let acc = 0, last = performance.now(), moving = true;
+function loop(now) {
+  requestAnimationFrame(loop);
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  acc += dt;
+  ev.length = 0;
+  let guard = 0;
+  while (acc >= DT && guard++ < 40) { moving = step(balls, T, ev); acc -= DT; }
+  if (guard >= 40) acc = 0;
+  syncMeshes(dt);
+  if (clipOrbit) { orbitCam(dt); if (!moving) clipOrbit = false; }
+  else applyCam();
+  renderer.render(scene, camera);
+}
+function resize() {
+  const w = innerWidth, h = innerHeight;
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize);
+document.querySelectorAll('[data-cam]').forEach((b) => b.addEventListener('click', () => setCam(b.dataset.cam)));
+document.getElementById('shoot').addEventListener('click', shoot);
+document.getElementById('reset').addEventListener('click', reset);
+
+resize(); reset(); setCam('seated');
+requestAnimationFrame(loop);
+window.__royal = {
+  ready: true, T, setCam, shoot, reset,
+  get balls() { return balls; },
+  stopAll() { for (const b of balls) b.vx = b.vy = 0; clipOrbit = false; },
+};
