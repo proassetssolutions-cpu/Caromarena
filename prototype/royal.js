@@ -235,6 +235,11 @@ function setCam(name) {
   if (name === 'top') P(0, 158, 0.01);
   else if (name === 'seated') P(0, 46, 92, 0, 0, -12);
   else if (name === 'side') P(122, 20, 0, 0, 2, 0);
+  else if (name.startsWith('cornerClose')) {
+    // لقطة عمودية قريبة من جيب زاوية واحدة لإثبات الفتحة الفعلية في التصميم الحالي
+    const pk = T.pockets[Number(name.slice(11)) || 0];
+    P(pk.x * 1.32, 33, pk.y * 1.5, pk.x * 0.9, 0, pk.y * 0.9);
+  }
   else if (name.startsWith('corner')) {
     const a = Math.PI / 4 + Number(name.slice(6)) * Math.PI / 2, d = 162, el = 0.68;
     P(Math.cos(a) * d * Math.cos(el), d * Math.sin(el), Math.sin(a) * d * Math.cos(el));
@@ -260,15 +265,17 @@ function shoot() {
   clipOrbit = true; az = 0;
 }
 const ev = [];
-let acc = 0, last = performance.now(), moving = true;
+let acc = 0, last = performance.now(), moving = true, frozen = false;
 function loop(now) {
   requestAnimationFrame(loop);
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
-  acc += dt;
-  ev.length = 0;
-  let guard = 0;
-  while (acc >= DT && guard++ < 40) { moving = step(balls, T, ev); acc -= DT; }
-  if (guard >= 40) acc = 0;
+  if (!frozen) {
+    acc += dt;
+    ev.length = 0;
+    let guard = 0;
+    while (acc >= DT && guard++ < 40) { moving = step(balls, T, ev); acc -= DT; }
+    if (guard >= 40) acc = 0;
+  }
   syncMeshes(dt);
   if (clipOrbit) { orbitCam(dt); if (!moving) clipOrbit = false; }
   else applyCam();
@@ -291,4 +298,6 @@ window.__royal = {
   ready: true, T, setCam, shoot, reset,
   get balls() { return balls; },
   stopAll() { for (const b of balls) b.vx = b.vy = 0; clipOrbit = false; },
+  freeze(v) { frozen = !!v; },
+  stepN(n) { ev.length = 0; let m = false; for (let i = 0; i < n; i++) m = step(balls, T, ev) || m; syncMeshes(0); return m; },
 };
