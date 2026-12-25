@@ -287,7 +287,7 @@ export default function Game({ cfg, look, fx, spinFx, quality, lighting, winGlyp
   /* اللمس على الطاولة: سحب للتصويب، أو للكاميرا إن كان وضع التدوير مفعّلاً */
   const down = (e) => {
     const g = G.current, v = api.current, m = g.m, r = rig.current;
-    e.currentTarget.setPointerCapture?.(e.pointerId);
+    try { e.currentTarget.setPointerCapture?.(e.pointerId); } catch { /* التقاط اختياري */ }
     r.pts.set(e.pointerId, [e.clientX, e.clientY]);
     if (e.pointerType === 'touch' && r.pts.size >= 2) { g.drag = null; r.mode = 'pinch'; cameraDrag(e); return; } // إصبعان: تقريب وتحريك
     if (r.mode === 'orbit') { cameraDrag(e); return; }
@@ -347,7 +347,7 @@ export default function Game({ cfg, look, fx, spinFx, quality, lighting, winGlyp
   const slide = (v) => { const g = G.current; g.t = v; setStriker(v); if (isCarrom(g.m.game)) { if (!g.drag) g.angle = aimIn(g.m, v); } };
   const spinDrag = (e) => {
     if (e.buttons === 0 && e.type === 'pointermove') return;
-    e.currentTarget.setPointerCapture?.(e.pointerId);
+    try { e.currentTarget.setPointerCapture?.(e.pointerId); } catch { /* التقاط اختياري */ }
     const r = e.currentTarget.getBoundingClientRect();
     let x = ((e.clientX - r.left) / r.width) * 2 - 1, y = ((e.clientY - r.top) / r.height) * 2 - 1;
     const d = Math.hypot(x, y); if (d > 0.85) { x *= 0.85 / d; y *= 0.85 / d; }
@@ -415,7 +415,7 @@ export default function Game({ cfg, look, fx, spinFx, quality, lighting, winGlyp
         <>
           <div className="power" dir="ltr">
             <div className="track" ref={powerRef} aria-label={L('قوة الضربة', 'Shot power')} role="slider" aria-valuenow={Math.round(power * 100)}
-              onPointerDown={(e) => { e.currentTarget.setPointerCapture?.(e.pointerId); G.current.pd = true; powerDrag(e); }} onPointerMove={(e) => G.current.pd && powerDrag(e)}
+              onPointerDown={(e) => { try { try { e.currentTarget.setPointerCapture?.(e.pointerId); } catch { /* التقاط اختياري */ } } catch { /* التقاط اختياري */ } G.current.pd = true; powerDrag(e); }} onPointerMove={(e) => G.current.pd && powerDrag(e)}
               onPointerUp={() => { G.current.pd = false; release(); }} onPointerCancel={() => { G.current.pd = false; G.current.power = 0; setPower(0); }}>
               <i style={{ height: power * 100 + '%' }} /><em style={{ top: power * 100 + '%' }} />
             </div>
