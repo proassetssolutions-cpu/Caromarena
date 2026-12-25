@@ -275,7 +275,7 @@ function setCam(name) {
   clipOrbit = false;
   const P = (x, y, z, lx = 0, ly = 0, lz = 0) => { camPos.set(x, y, z); camLook.set(lx, ly, lz); };
   if (name === 'top') P(0, 158, 0.01);
-  else if (name === 'seated') P(0, 46, 92, 0, 0, -12);
+  else if (name === 'seated') P(0, 70, 66, 0, 0, 5); // جلوس قريب مع ظهور الجيوب الأربعة كاملة (أُخضع للمعاينة 2025-12-25)
   else if (name === 'side') P(122, 20, 0, 0, 2, 0);
   else if (name.startsWith('cornerClose')) {
     // لقطة عمودية قريبة من جيب زاوية واحدة لإثبات الفتحة الفعلية في التصميم الحالي
@@ -497,7 +497,9 @@ function resize() {
   const w = innerWidth, h = innerHeight;
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
   renderer.setSize(w, h, false);
-  camera.aspect = w / h; camera.updateProjectionMatrix();
+  camera.aspect = w / h;
+  camera.fov = camera.aspect >= 1.45 ? 45 : Math.min(78, 2 * Math.atan(0.6014 / camera.aspect) * 180 / Math.PI);
+  camera.updateProjectionMatrix();
 }
 addEventListener('resize', resize);
 document.querySelectorAll('[data-cam]').forEach((b) => b.addEventListener('click', () => setCam(b.dataset.cam)));
@@ -519,6 +521,7 @@ window.__royal = {
   stopAll() { for (const b of balls) b.vx = b.vy = 0; clipOrbit = false; },
   freeze(v) { frozen = !!v; },
   setRender(v) { renderOn = !!v; },
+  setCamPos(x, y, z, lx = 0, ly = 0, lz = 0) { camPos.set(x, y, z); camLook.set(lx, ly, lz); clipOrbit = false; },
   get renderOn() { return renderOn; },
   stepN(n) { ev.length = 0; let m = false; for (let i = 0; i < n; i++) m = physStep() || m; syncMeshes(0); return m; },
 };
