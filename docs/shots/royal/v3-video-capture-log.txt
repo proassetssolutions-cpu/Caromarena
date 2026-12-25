@@ -1,0 +1,37 @@
+SEG outer
+outer f0 {"sx":-24,"sy":0,"sSpeed":58,"cx":0,"cy":0,"cSpeed":0,"dist":24}
+outer f11 {"sx":-7.16,"sy":0,"sSpeed":20.2,"cx":1.93,"cy":0,"cSpeed":55.3,"dist":9.09}
+outer f22 {"sx":-3.6,"sy":0,"sSpeed":0,"cx":18.33,"cy":0,"cSpeed":34.3,"dist":21.93}
+outer f33 {"sx":-3.6,"sy":0,"sSpeed":0,"cx":27.04,"cy":0,"cSpeed":13.3,"dist":30.64}
+outer f44 {"sx":-3.6,"sy":0,"sSpeed":0,"cx":28.57,"cy":0,"cSpeed":0,"dist":32.17}
+outer f55 {"sx":-3.6,"sy":0,"sSpeed":0,"cx":28.57,"cy":0,"cSpeed":0,"dist":32.17}
+outer f66 {"sx":-3.6,"sy":0,"sSpeed":0,"cx":28.57,"cy":0,"cSpeed":0,"dist":32.17}
+SEG inner
+inner f0 {"sx":0.9,"sy":0,"sSpeed":20,"cx":0,"cy":0,"cSpeed":0,"dist":0.9}
+inner f12 {"sx":2.36,"sy":0,"sSpeed":5.7,"cx":1.62,"cy":0,"cSpeed":21.2,"dist":0.74}
+inner f24 {"sx":2.65,"sy":0,"sSpeed":0,"cx":3.75,"cy":0,"cSpeed":14.3,"dist":1.1}
+inner f36 {"sx":2.83,"sy":0,"sSpeed":1.2,"cx":4.26,"cy":0,"cSpeed":1.6,"dist":1.44}
+inner f48 {"sx":2.84,"sy":0,"sSpeed":0,"cx":4.24,"cy":0,"cSpeed":0,"dist":1.4}
+inner f60 {"sx":2.84,"sy":0,"sSpeed":0,"cx":4.24,"cy":0,"cSpeed":0,"dist":1.4}
+inner f72 {"sx":2.84,"sy":0,"sSpeed":0,"cx":4.24,"cy":0,"cSpeed":0,"dist":1.4}
+SEG free
+free f0 {"sx":-9,"sy":0,"sSpeed":52,"cx":-8,"cy":0,"cSpeed":52,"dist":1}
+free f6 {"sx":0.25,"sy":0,"sSpeed":40.6,"cx":1.25,"cy":0,"cSpeed":40.6,"dist":1}
+free f12 {"sx":7.2,"sy":0,"sSpeed":29.1,"cx":8.2,"cy":0,"cSpeed":29.1,"dist":1}
+free f18 {"sx":11.88,"sy":0,"sSpeed":17.7,"cx":12.88,"cy":0,"cSpeed":17.7,"dist":1}
+free f24 {"sx":14.26,"sy":0,"sSpeed":6.2,"cx":15.26,"cy":0,"cSpeed":6.2,"dist":1}
+free f30 {"sx":14.59,"sy":0,"sSpeed":0,"cx":15.59,"cy":0,"cSpeed":0,"dist":1}
+free f36 {"sx":14.59,"sy":0,"sSpeed":0,"cx":15.59,"cy":0,"cSpeed":0,"dist":1}
+SEG drag
+drag before {"sx":-8,"sy":29.7,"sSpeed":0,"cx":-8,"cy":29.1,"cSpeed":0,"dist":0.6}
+dragcdp 1 {"sx":-8,"sy":30.59,"sSpeed":0,"cx":-8,"cy":29.1,"cSpeed":0,"dist":1.49}
+dragcdp 2 {"sx":-8,"sy":31.46,"sSpeed":0,"cx":-8,"cy":29.64,"cSpeed":0,"dist":1.82}
+dragcdp 3 {"sx":-8,"sy":32.31,"sSpeed":0,"cx":-8,"cy":30.49,"cSpeed":0,"dist":1.82}
+dragcdp 4 {"sx":-8,"sy":33.14,"sSpeed":0,"cx":-8,"cy":31.32,"cSpeed":0,"dist":1.82}
+dragcdp 5 {"sx":-8,"sy":33.88,"sSpeed":0,"cx":-8,"cy":32.06,"cSpeed":0,"dist":1.82}
+dragcdp 6 {"sx":-8,"sy":33.88,"sSpeed":0,"cx":-8,"cy":32.06,"cSpeed":0,"dist":1.82}
+drag release attempt1 {"sx":-8,"sy":23.79,"sSpeed":108.2,"cx":-8,"cy":25.61,"cSpeed":0,"dist":1.82}
+flight f0 {"sx":-8,"sy":23.79,"sSpeed":108.2,"cx":-8,"cy":25.61,"cSpeed":0,"dist":1.82}
+flight f8 {"sx":-8,"sy":4,"sSpeed":81.4,"cx":-8,"cy":3.8,"cSpeed":24,"dist":0.19}
+flight f16 {"sx":-8,"sy":-11.89,"sSpeed":43.6,"cx":-8,"cy":-13.42,"cSpeed":85.4,"dist":1.53}
+flight f24 {"sx":-8,"sy":-24.28,"sSpeed":44.8,"cx":-8,"cy":-24.47,"cSpeed":14.3,"dist":0.19}

@@ -6,7 +6,7 @@
 <title>ROYAL MARBLE CARROM — نموذج أولي (غير مدمج)</title>
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #0f0d0b; font-family: system-ui, Tahoma, sans-serif; }
-  canvas { display: block; width: 100%; height: 100%; }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
   .bar { position: fixed; bottom: 10px; inset-inline: 0; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; pointer-events: none; }
   .bar button { pointer-events: auto; cursor: pointer; border: 1px solid #c99a46; background: rgba(24,16,8,.85); color: #ffe9b0; border-radius: 10px; padding: 8px 14px; font-size: 14px; }
   .bar button.gold { background: linear-gradient(#ffe58a,#e8a01a); color: #3a1a00; font-weight: 700; }
@@ -28,6 +28,7 @@
   <button data-cam="closeCoins">قريب: قطع وحلقة</button>
   <button id="pocketsOnBtn">مع جيوب</button>
   <button id="pocketsOffBtn">دون جيوب</button>
+  <button id="annulusBtn">فيزياء حلقية: إيقاف</button>
   <button class="gold" id="shoot">اضرب الحلقة</button>
   <button id="reset">إعادة التوزيع</button>
 </div>

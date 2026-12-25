@@ -1,0 +1,45 @@
+=== E3 SYNTH-TIMING DRAG OUTER FLICK (top) ===
+E before {"sx":0,"sy":14,"svx":0,"svy":0,"sSpeed":0,"cx":2,"cy":0,"cSpeed":0,"dist":14.14,"dragging":false}
+E release {"sx":1.96,"sy":3.36,"svx":11,"svy":-99,"sSpeed":99.6,"cx":2.2,"cy":-4.55,"cSpeed":0,"dist":7.92,"dragging":false}
+E chunk1 t=0.05 {"sx":2.44,"sy":0.55,"svx":9.3,"svy":-53.4,"sSpeed":54.2,"cx":2.4,"cy":-11.69,"cSpeed":142.9,"dist":12.24,"dragging":false}
+E EVENT coin struck via DRAG FLICK (OUTER) around t=0.05s
+E chunk2 t=0.10 {"sx":2.9,"sy":-2.04,"svx":8.8,"svy":-50.6,"sSpeed":51.3,"cx":2.6,"cy":-18.75,"cSpeed":140,"dist":16.71,"dragging":false}
+E chunk3 t=0.15 {"sx":3.32,"sy":-4.5,"svx":8.3,"svy":-47.7,"sSpeed":48.5,"cx":2.79,"cy":-25.68,"cSpeed":137.1,"dist":21.18,"dragging":false}
+E chunk4 t=0.20 {"sx":3.73,"sy":-6.81,"svx":7.8,"svy":-44.9,"sSpeed":45.6,"cx":2.08,"cy":-30.64,"cSpeed":56.2,"dist":23.89,"dragging":false}
+E chunk5 t=0.25 {"sx":4.11,"sy":-8.99,"svx":7.3,"svy":-42.1,"sSpeed":42.7,"cx":1.31,"cy":-30.64,"cSpeed":10,"dist":21.84,"dragging":false}
+E chunk6 t=0.30 {"sx":4.46,"sy":-11.02,"svx":6.9,"svy":-39.3,"sSpeed":39.9,"cx":0.95,"cy":-30.41,"cSpeed":7.1,"dist":19.71,"dragging":false}
+E chunk7 t=0.35 {"sx":4.79,"sy":-12.91,"svx":6.4,"svy":-36.5,"sSpeed":37,"cx":0.71,"cy":-30.26,"cSpeed":4.3,"dist":17.83,"dragging":false}
+E chunk8 t=0.40 {"sx":5.1,"sy":-14.66,"svx":5.9,"svy":-33.7,"sSpeed":34.2,"cx":0.59,"cy":-30.19,"cSpeed":1.4,"dist":16.17,"dragging":false}
+E chunk9 t=0.45 {"sx":5.38,"sy":-16.27,"svx":5.4,"svy":-30.8,"sSpeed":31.3,"cx":0.58,"cy":-30.18,"cSpeed":0,"dist":14.72,"dragging":false}
+E chunk10 t=0.50 {"sx":5.63,"sy":-17.74,"svx":4.9,"svy":-28,"sSpeed":28.4,"cx":0.26,"cy":-30.11,"cSpeed":8.6,"dist":13.49,"dragging":false}
+E chunk11 t=0.55 {"sx":5.87,"sy":-19.07,"svx":4.4,"svy":-25.2,"sSpeed":25.6,"cx":-0.09,"cy":-30.03,"cSpeed":5.7,"dist":12.47,"dragging":false}
+E chunk12 t=0.60 {"sx":6.07,"sy":-20.26,"svx":3.9,"svy":-22.4,"sSpeed":22.7,"cx":-0.29,"cy":-29.98,"cSpeed":2.8,"dist":11.62,"dragging":false}
+E chunk13 t=0.65 {"sx":6.26,"sy":-21.3,"svx":3.4,"svy":-19.6,"sSpeed":19.9,"cx":-0.36,"cy":-29.97,"cSpeed":0,"dist":10.9,"dragging":false}
+E chunk14 t=0.70 {"sx":6.44,"sy":-21.97,"svx":3.8,"svy":-8.3,"sSpeed":9.2,"cx":-0.36,"cy":-29.97,"cSpeed":0,"dist":10.5,"dragging":false}
+E chunk15 t=0.75 {"sx":6.6,"sy":-22.32,"svx":2.6,"svy":-5.7,"sSpeed":6.3,"cx":-0.36,"cy":-29.97,"cSpeed":0,"dist":10.34,"dragging":false}
+E chunk16 t=0.80 {"sx":6.7,"sy":-22.54,"svx":1.4,"svy":-3.1,"sSpeed":3.5,"cx":-0.36,"cy":-29.97,"cSpeed":0,"dist":10.25,"dragging":false}
+E chunk17 t=0.85 {"sx":6.75,"sy":-22.63,"svx":0.2,"svy":-0.5,"sSpeed":0.6,"cx":-0.36,"cy":-29.97,"cSpeed":0,"dist":10.21,"dragging":false}
+E chunk18 t=0.90 {"sx":6.75,"sy":-22.63,"svx":0,"svy":0,"sSpeed":0,"cx":-0.36,"cy":-29.97,"cSpeed":0,"dist":10.21,"dragging":false}
+=== F3 SYNTH-TIMING DRAG INNER FLICK (seated) ===
+F before (coin placed in hole) {"sx":-8,"sy":29.7,"svx":0,"svy":0,"sSpeed":0,"cx":-8,"cy":29.1,"cSpeed":0,"dist":0.6,"dragging":false}
+F release (coin carried in hole, flick velocity applied) {"sx":-8,"sy":21.3,"svx":0,"svy":-77.8,"sSpeed":77.8,"cx":-8,"cy":23.12,"cSpeed":0,"dist":1.82,"dragging":false}
+F chunk1 t=0.05 {"sx":-8,"sy":19.1,"svx":0,"svy":-41.4,"sSpeed":41.4,"cx":-8,"cy":17.54,"cSpeed":111.4,"dist":1.56,"dragging":false}
+F EVENT coin struck via DRAG FLICK (INNER) around t=0.05s
+F chunk2 t=0.10 {"sx":-8,"sy":15.75,"svx":0,"svy":-68.8,"sSpeed":68.8,"cx":-8,"cy":16.76,"cSpeed":5.8,"dist":1.01,"dragging":false}
+F chunk3 t=0.15 {"sx":-8,"sy":13.38,"svx":0,"svy":-38.7,"sSpeed":38.7,"cx":-8,"cy":13.12,"cSpeed":95.4,"dist":0.26,"dragging":false}
+F chunk4 t=0.20 {"sx":-8,"sy":10.99,"svx":0,"svy":-60.3,"sSpeed":60.3,"cx":-8,"cy":10.27,"cSpeed":9.3,"dist":0.71,"dragging":false}
+F chunk5 t=0.25 {"sx":-8,"sy":8.05,"svx":0,"svy":-35.4,"sSpeed":35.4,"cx":-8,"cy":9.87,"cSpeed":81.3,"dist":1.82,"dragging":false}
+F chunk6 t=0.30 {"sx":-8,"sy":6.35,"svx":0,"svy":-32.6,"sSpeed":32.6,"cx":-8,"cy":5.87,"cSpeed":78.5,"dist":0.48,"dragging":false}
+F chunk7 t=0.35 {"sx":-8,"sy":4.4,"svx":0,"svy":-49.5,"sSpeed":49.5,"cx":-8,"cy":3.4,"cSpeed":8.2,"dist":0.99,"dragging":false}
+F chunk8 t=0.40 {"sx":-8,"sy":1.99,"svx":0,"svy":-46.7,"sSpeed":46.7,"cx":-8,"cy":3.07,"cSpeed":5.4,"dist":1.07,"dragging":false}
+F chunk9 t=0.45 {"sx":-8,"sy":0.3,"svx":0,"svy":-26,"sSpeed":26,"cx":-8,"cy":0.94,"cSpeed":63.2,"dist":0.64,"dragging":false}
+F chunk10 t=0.50 {"sx":-8,"sy":-0.92,"svx":0,"svy":-23.1,"sSpeed":23.1,"cx":-8,"cy":-2.14,"cSpeed":60.3,"dist":1.22,"dragging":false}
+F chunk11 t=0.55 {"sx":-8,"sy":-2.54,"svx":0,"svy":-36.3,"sSpeed":36.3,"cx":-8,"cy":-3.25,"cSpeed":2.8,"dist":0.7,"dragging":false}
+F chunk12 t=0.60 {"sx":-8,"sy":-4.28,"svx":0,"svy":-33.4,"sSpeed":33.4,"cx":-8,"cy":-3.31,"cSpeed":0,"dist":0.97,"dragging":false}
+F chunk13 t=0.65 {"sx":-8,"sy":-5.56,"svx":0,"svy":-16.8,"sSpeed":16.8,"cx":-8,"cy":-4.41,"cSpeed":45.5,"dist":1.15,"dragging":false}
+F chunk14 t=0.70 {"sx":-8,"sy":-6.33,"svx":0,"svy":-13.9,"sSpeed":13.9,"cx":-8,"cy":-6.61,"cSpeed":42.7,"dist":0.29,"dragging":false}
+F chunk15 t=0.75 {"sx":-8,"sy":-6.95,"svx":0,"svy":-11.1,"sSpeed":11.1,"cx":-8,"cy":-8.67,"cSpeed":39.8,"dist":1.72,"dragging":false}
+F chunk16 t=0.80 {"sx":-8,"sy":-7.99,"svx":0,"svy":-20.6,"sSpeed":20.6,"cx":-8,"cy":-8.77,"cSpeed":0,"dist":0.78,"dragging":false}
+F chunk17 t=0.85 {"sx":-8,"sy":-8.95,"svx":0,"svy":-17.8,"sSpeed":17.8,"cx":-8,"cy":-8.77,"cSpeed":0,"dist":0.18,"dragging":false}
+F chunk18 t=0.90 {"sx":-8,"sy":-9.76,"svx":0,"svy":-14.9,"sSpeed":14.9,"cx":-8,"cy":-8.77,"cSpeed":0,"dist":0.99,"dragging":false}
+ERRORS []

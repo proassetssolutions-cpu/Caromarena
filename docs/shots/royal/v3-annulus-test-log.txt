@@ -1,0 +1,80 @@
+=== SCENE A OUTER ===
+A before {"sx":-22,"sy":0,"sv":95,"cx":0,"cy":0,"cv":0,"dist":22,"clearanceIn":-20.18,"annulus":true,"pockets":true,"dragging":false}
+A chunk1 t=0.05 {"sx":-17.32,"sy":0,"sv":92.1,"cx":0,"cy":0,"cv":0,"dist":17.32,"clearanceIn":-15.5,"annulus":true,"pockets":true,"dragging":false}
+A chunk2 t=0.10 {"sx":-12.79,"sy":0,"sv":89.3,"cx":0,"cy":0,"cv":0,"dist":12.79,"clearanceIn":-10.97,"annulus":true,"pockets":true,"dragging":false}
+A chunk3 t=0.15 {"sx":-8.4,"sy":0,"sv":86.4,"cx":0,"cy":0,"cv":0,"dist":8.4,"clearanceIn":-6.58,"annulus":true,"pockets":true,"dragging":false}
+A chunk4 t=0.20 {"sx":-5.76,"sy":0,"sv":46.4,"cx":5.51,"cy":0,"cv":123.8,"dist":11.28,"clearanceIn":-9.46,"annulus":true,"pockets":true,"dragging":false}
+A EVENT first coin motion (OUTER contact) at chunk 4
+A chunk5 t=0.25 {"sx":-3.52,"sy":0,"sv":43.5,"cx":11.63,"cy":0,"cv":121,"dist":15.15,"clearanceIn":-13.33,"annulus":true,"pockets":true,"dragging":false}
+A chunk6 t=0.30 {"sx":-1.41,"sy":0,"sv":40.7,"cx":17.61,"cy":0,"cv":118.1,"dist":19.02,"clearanceIn":-17.2,"annulus":true,"pockets":true,"dragging":false}
+A chunk7 t=0.35 {"sx":0.55,"sy":0,"sv":37.8,"cx":23.44,"cy":0,"cv":115.3,"dist":22.89,"clearanceIn":-21.07,"annulus":true,"pockets":true,"dragging":false}
+A chunk8 t=0.40 {"sx":2.36,"sy":0,"sv":35,"cx":29.13,"cy":0,"cv":112.4,"dist":26.76,"clearanceIn":-24.94,"annulus":true,"pockets":true,"dragging":false}
+A chunk9 t=0.45 {"sx":4.04,"sy":0,"sv":32.1,"cx":34.67,"cy":0,"cv":109.5,"dist":30.63,"clearanceIn":-28.81,"annulus":true,"pockets":true,"dragging":false}
+A chunk10 t=0.50 {"sx":5.57,"sy":0,"sv":29.2,"cx":40.08,"cy":0,"cv":106.7,"dist":34.51,"clearanceIn":-32.69,"annulus":true,"pockets":true,"dragging":false}
+A chunk11 t=0.55 {"sx":6.96,"sy":0,"sv":26.4,"cx":45.34,"cy":0,"cv":103.8,"dist":38.38,"clearanceIn":-36.56,"annulus":true,"pockets":true,"dragging":false}
+A chunk12 t=0.60 {"sx":8.2,"sy":0,"sv":23.5,"cx":50.45,"cy":0,"cv":101,"dist":42.25,"clearanceIn":-40.43,"annulus":true,"pockets":true,"dragging":false}
+A chunk13 t=0.65 {"sx":9.31,"sy":0,"sv":20.7,"cx":54.78,"cy":0,"cv":66.6,"dist":45.47,"clearanceIn":-43.65,"annulus":true,"pockets":true,"dragging":false}
+A chunk14 t=0.70 {"sx":10.27,"sy":0,"sv":17.8,"cx":51.52,"cy":0,"cv":63.8,"dist":41.25,"clearanceIn":-39.43,"annulus":true,"pockets":true,"dragging":false}
+A chunk15 t=0.75 {"sx":11.08,"sy":0,"sv":14.9,"cx":48.4,"cy":0,"cv":60.9,"dist":37.32,"clearanceIn":-35.5,"annulus":true,"pockets":true,"dragging":false}
+A chunk16 t=0.80 {"sx":11.76,"sy":0,"sv":12.1,"cx":45.43,"cy":0,"cv":58.1,"dist":33.68,"clearanceIn":-31.86,"annulus":true,"pockets":true,"dragging":false}
+=== SCENE B INNER ===
+B before {"sx":0,"sy":0,"sv":60,"cx":0,"cy":0,"cv":0,"dist":0,"clearanceIn":1.82,"annulus":true,"pockets":true,"dragging":false}
+B fine1 t=0.01 {"sx":0.6,"sy":0,"sv":59.4,"cx":0,"cy":0,"cv":0,"dist":0.6,"clearanceIn":1.22,"annulus":true,"pockets":true,"dragging":false}
+B fine2 t=0.02 {"sx":1.19,"sy":0,"sv":58.9,"cx":0,"cy":0,"cv":0,"dist":1.19,"clearanceIn":0.63,"annulus":true,"pockets":true,"dragging":false}
+B fine3 t=0.03 {"sx":1.77,"sy":0,"sv":58.3,"cx":0,"cy":0,"cv":0,"dist":1.77,"clearanceIn":0.05,"annulus":true,"pockets":true,"dragging":false}
+B fine4 t=0.04 {"sx":2.14,"sy":0,"sv":32.6,"cx":0.76,"cy":0,"cv":85,"dist":1.38,"clearanceIn":0.44,"annulus":true,"pockets":true,"dragging":false}
+B EVENT first INNER contact at t≈0.04
+B fine5 t=0.05 {"sx":2.47,"sy":0,"sv":32,"cx":1.61,"cy":0,"cv":84.4,"dist":0.86,"clearanceIn":0.96,"annulus":true,"pockets":true,"dragging":false}
+B fine6 t=0.06 {"sx":2.78,"sy":0,"sv":31.4,"cx":2.45,"cy":0,"cv":83.8,"dist":0.34,"clearanceIn":1.48,"annulus":true,"pockets":true,"dragging":false}
+B fine7 t=0.07 {"sx":3.09,"sy":0,"sv":30.9,"cx":3.28,"cy":0,"cv":83.2,"dist":0.19,"clearanceIn":1.63,"annulus":true,"pockets":true,"dragging":false}
+B fine8 t=0.08 {"sx":3.4,"sy":0,"sv":30.3,"cx":4.11,"cy":0,"cv":82.7,"dist":0.71,"clearanceIn":1.11,"annulus":true,"pockets":true,"dragging":false}
+B fine9 t=0.09 {"sx":3.7,"sy":0,"sv":29.7,"cx":4.93,"cy":0,"cv":82.1,"dist":1.23,"clearanceIn":0.59,"annulus":true,"pockets":true,"dragging":false}
+B fine10 t=0.10 {"sx":3.99,"sy":0,"sv":29.2,"cx":5.75,"cy":0,"cv":81.5,"dist":1.76,"clearanceIn":0.06,"annulus":true,"pockets":true,"dragging":false}
+B fine11 t=0.11 {"sx":4.47,"sy":0,"sv":51.2,"cx":5.9,"cy":0,"cv":4.1,"dist":1.43,"clearanceIn":0.39,"annulus":true,"pockets":true,"dragging":false}
+B fine12 t=0.12 {"sx":4.98,"sy":0,"sv":50.6,"cx":5.93,"cy":0,"cv":3.5,"dist":0.96,"clearanceIn":0.86,"annulus":true,"pockets":true,"dragging":false}
+B chunk13 {"sx":7.43,"sy":0,"sv":47.8,"cx":6.03,"cy":0,"cv":0.6,"dist":1.4,"clearanceIn":0.42,"annulus":true,"pockets":true,"dragging":false}
+B chunk14 {"sx":8.93,"sy":0,"sv":24.5,"cx":8.81,"cy":0,"cv":67,"dist":0.12,"clearanceIn":1.7,"annulus":true,"pockets":true,"dragging":false}
+B chunk15 {"sx":10.15,"sy":0,"sv":40,"cx":11.84,"cy":0,"cv":1.8,"dist":1.69,"clearanceIn":0.13,"annulus":true,"pockets":true,"dragging":false}
+B chunk16 {"sx":12.07,"sy":0,"sv":37.1,"cx":11.87,"cy":0,"cv":0,"dist":0.21,"clearanceIn":1.61,"annulus":true,"pockets":true,"dragging":false}
+B chunk17 {"sx":13.81,"sy":0,"sv":19.4,"cx":12.09,"cy":0,"cv":50.4,"dist":1.72,"clearanceIn":0.1,"annulus":true,"pockets":true,"dragging":false}
+B chunk18 {"sx":14.7,"sy":0,"sv":16.5,"cx":14.54,"cy":0,"cv":47.6,"dist":0.17,"clearanceIn":1.65,"annulus":true,"pockets":true,"dragging":false}
+B chunk19 {"sx":15.46,"sy":0,"sv":13.7,"cx":16.84,"cy":0,"cv":44.7,"dist":1.39,"clearanceIn":0.43,"annulus":true,"pockets":true,"dragging":false}
+B chunk20 {"sx":16.54,"sy":0,"sv":24.2,"cx":17.45,"cy":0,"cv":0,"dist":0.92,"clearanceIn":0.9,"annulus":true,"pockets":true,"dragging":false}
+B chunk21 {"sx":17.67,"sy":0,"sv":21.4,"cx":17.45,"cy":0,"cv":0,"dist":0.22,"clearanceIn":1.6,"annulus":true,"pockets":true,"dragging":false}
+B chunk22 {"sx":18.67,"sy":0,"sv":18.5,"cx":17.45,"cy":0,"cv":0,"dist":1.22,"clearanceIn":0.6,"annulus":true,"pockets":true,"dragging":false}
+B chunk23 {"sx":19.41,"sy":0,"sv":8.5,"cx":17.81,"cy":0,"cv":23.4,"dist":1.6,"clearanceIn":0.22,"annulus":true,"pockets":true,"dragging":false}
+B chunk24 {"sx":19.76,"sy":0,"sv":5.7,"cx":18.91,"cy":0,"cv":20.5,"dist":0.86,"clearanceIn":0.96,"annulus":true,"pockets":true,"dragging":false}
+=== SCENE C FREE INSIDE ===
+C chunk1 t=0.05 {"sx":-2.07,"sy":0,"sv":57.1,"cx":-1.07,"cy":0,"cv":57.1,"dist":1,"clearanceIn":0.82,"annulus":true,"pockets":true,"dragging":false} clearanceIn= 0.82
+C chunk2 t=0.10 {"sx":0.71,"sy":0,"sv":54.3,"cx":1.71,"cy":0,"cv":54.3,"dist":1,"clearanceIn":0.82,"annulus":true,"pockets":true,"dragging":false} clearanceIn= 0.82
+C chunk3 t=0.15 {"sx":3.35,"sy":0,"sv":51.4,"cx":4.35,"cy":0,"cv":51.4,"dist":1,"clearanceIn":0.82,"annulus":true,"pockets":true,"dragging":false} clearanceIn= 0.82
+C chunk4 t=0.20 {"sx":5.85,"sy":0,"sv":48.6,"cx":6.85,"cy":0,"cv":48.6,"dist":1,"clearanceIn":0.82,"annulus":true,"pockets":true,"dragging":false} clearanceIn= 0.82
+C chunk5 t=0.25 {"sx":8.2,"sy":0,"sv":45.7,"cx":9.2,"cy":0,"cv":45.7,"dist":1,"clearanceIn":0.82,"annulus":true,"pockets":true,"dragging":false} clearanceIn= 0.82
+C chunk6 t=0.30 {"sx":10.41,"sy":0,"sv":42.8,"cx":11.41,"cy":0,"cv":42.8,"dist":1,"clearanceIn":0.82,"annulus":true,"pockets":true,"dragging":false} clearanceIn= 0.82
+C chunk7 t=0.35 {"sx":12.48,"sy":0,"sv":40,"cx":13.48,"cy":0,"cv":40,"dist":1,"clearanceIn":0.82,"annulus":true,"pockets":true,"dragging":false} clearanceIn= 0.82
+C chunk8 t=0.40 {"sx":14.4,"sy":0,"sv":37.1,"cx":15.4,"cy":0,"cv":37.1,"dist":1,"clearanceIn":0.82,"annulus":true,"pockets":true,"dragging":false} clearanceIn= 0.82
+C chunk9 t=0.45 {"sx":16.19,"sy":0,"sv":34.3,"cx":17.19,"cy":0,"cv":34.3,"dist":1,"clearanceIn":0.82,"annulus":true,"pockets":true,"dragging":false} clearanceIn= 0.82
+C chunk10 t=0.50 {"sx":17.83,"sy":0,"sv":31.4,"cx":18.83,"cy":0,"cv":31.4,"dist":1,"clearanceIn":0.82,"annulus":true,"pockets":true,"dragging":false} clearanceIn= 0.82
+C chunk11 t=0.55 {"sx":19.32,"sy":0,"sv":28.5,"cx":20.32,"cy":0,"cv":28.5,"dist":1,"clearanceIn":0.82,"annulus":true,"pockets":true,"dragging":false} clearanceIn= 0.82
+C chunk12 t=0.60 {"sx":20.68,"sy":0,"sv":25.7,"cx":21.68,"cy":0,"cv":25.7,"dist":1,"clearanceIn":0.82,"annulus":true,"pockets":true,"dragging":false} clearanceIn= 0.82
+C chunk13 t=0.65 {"sx":21.89,"sy":0,"sv":22.8,"cx":22.89,"cy":0,"cv":22.8,"dist":1,"clearanceIn":0.82,"annulus":true,"pockets":true,"dragging":false} clearanceIn= 0.82
+C chunk14 t=0.70 {"sx":22.95,"sy":0,"sv":20,"cx":23.95,"cy":0,"cv":20,"dist":1,"clearanceIn":0.82,"annulus":true,"pockets":true,"dragging":false} clearanceIn= 0.82
+C chunk15 t=0.75 {"sx":23.88,"sy":0,"sv":17.1,"cx":24.88,"cy":0,"cv":17.1,"dist":1,"clearanceIn":0.82,"annulus":true,"pockets":true,"dragging":false} clearanceIn= 0.82
+C chunk16 t=0.80 {"sx":24.66,"sy":0,"sv":14.2,"cx":25.66,"cy":0,"cv":14.2,"dist":1,"clearanceIn":0.82,"annulus":true,"pockets":true,"dragging":false} clearanceIn= 0.82
+C chunk17 t=0.85 {"sx":25.3,"sy":0,"sv":11.4,"cx":26.3,"cy":0,"cv":11.4,"dist":1,"clearanceIn":0.82,"annulus":true,"pockets":true,"dragging":false} clearanceIn= 0.82
+C chunk18 t=0.90 {"sx":25.79,"sy":0,"sv":8.5,"cx":26.79,"cy":0,"cv":8.5,"dist":1,"clearanceIn":0.82,"annulus":true,"pockets":true,"dragging":false} clearanceIn= 0.82
+C chunk19 t=0.95 {"sx":26.14,"sy":0,"sv":5.7,"cx":27.14,"cy":0,"cv":5.7,"dist":1,"clearanceIn":0.82,"annulus":true,"pockets":true,"dragging":false} clearanceIn= 0.82
+C chunk20 t=1.00 {"sx":26.35,"sy":0,"sv":2.8,"cx":27.35,"cy":0,"cv":2.8,"dist":1,"clearanceIn":0.82,"annulus":true,"pockets":true,"dragging":false} clearanceIn= 0.82
+C sudden coin-speed jumps (collisions): 0
+=== SCENE D DRAG (seated) ===
+ring screen point {"x":561.2867925671534,"y":734.2292996590794}
+dragging during hold: true
+holding state {"x":-6,"y":17.8,"dragging":true}
+after release {"x":-3.3,"y":2.2,"vx":0,"vy":0,"speed":0,"dragging":false}
+D frame1 {"sx":-3.3,"sy":2.2,"sv":0,"on":20,"maxv":0}
+D frame2 {"sx":-3.3,"sy":2.2,"sv":0,"on":20,"maxv":0}
+D frame3 {"sx":-3.3,"sy":2.2,"sv":0,"on":20,"maxv":0}
+D frame4 {"sx":-3.3,"sy":2.2,"sv":0,"on":20,"maxv":0}
+D frame5 {"sx":-3.3,"sy":2.2,"sv":0,"on":20,"maxv":0}
+D frame6 {"sx":-3.3,"sy":2.2,"sv":0,"on":20,"maxv":0}
+ERRORS []

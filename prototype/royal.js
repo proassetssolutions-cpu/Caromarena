@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { tex, wood, seeded, std, box } from '../src/three/giant.js';
-import { giant, step, DT, ball } from '../src/engine/physics.js';
+import { giant, step, contain, DT, ball } from '../src/engine/physics.js';
 
 /* معالم النموذج الأولي (مبدئية — انظر docs/ROYAL-MARBLE-PHASE-A.md) */
 const T = giant({ id: 'royalproto', R: 2.2, W: 52, H: 36, striker: 2.6, mass: 1, strikerM: 3.4, pocket: 1.5, corner: 1.15, base: 13.5, baseX: 16, rail: 4.5, depth: 1.9, seat: 'h', ink: 'royal', roll: 26, ballE: 0.9, railE: 0.68, max: 150 });
@@ -295,21 +295,186 @@ function shoot() {
   clipOrbit = true; az = 0;
 }
 const ev = [];
-let acc = 0, last = performance.now(), moving = true, frozen = false;
+let acc = 0, last = performance.now(), moving = true, frozen = false, renderOn = true;
+/* === اختبار حلقي تجريبي داخل النموذج المستقل فقط (غير مدمج في محرك اللعبة) ===
+   الحلقة: خارج Ro (نصف قطر المضرب الحالي) وفتحة داخلية Ri=Ro-1.7 (قيم عرضية مؤقتة من مجسّم النموذج).
+   القرص حر داخل الفتحة ما دام d < Ri-r، ويصطدم بالشريط عند الحافة الخارجية أو الداخلية. */
+let annulusOn = false;
+const RING_RO = T.strikerR, RING_RI = T.strikerR - 1.7, RING_RM = (RING_RO + RING_RI) / 2;
+function physStep() {
+  return annulusOn ? stepAnnulus(balls, pocketsOn ? T : TNoPockets, ev)
+                    : step(balls, pocketsOn ? T : TNoPockets, ev);
+}
+function stepAnnulus(bs, t, evl) {
+  for (const b of bs) {
+    if (!b.on || (!b.vx && !b.vy)) continue;
+    const v = Math.hypot(b.vx, b.vy), n = v - t.roll * DT;
+    if (n <= 0.35) { b.vx = b.vy = b.sx = b.sy = b.z = 0; continue; }
+    const k = n / v; b.vx *= k; b.vy *= k; b.sx = b.vx; b.sy = b.vy;
+    b.x += b.vx * DT; b.y += b.vy * DT;
+    for (const p of t.pockets) {
+      const dx = b.x - p.x, dy = b.y - p.y;
+      if (dx * dx + dy * dy < p.r * p.r) { b.on = false; b.vx = b.vy = b.sx = b.sy = b.z = 0; b.x = p.x; b.y = p.y; evl.push({ t: 'pot', a: b.id }); break; }
+    }
+    if (!b.on) continue;
+    const mx = t.W / 2 - b.r, my = t.H / 2 - b.r;
+    if (b.x > mx) { if (b.vx > 0) { if (b.vx > 6) evl.push({ t: 'rail', a: b.id }); b.vx = -b.vx * t.railE; } b.x = mx; }
+    else if (b.x < -mx) { if (b.vx < 0) { if (-b.vx > 6) evl.push({ t: 'rail', a: b.id }); b.vx = -b.vx * t.railE; } b.x = -mx; }
+    if (b.y > my) { if (b.vy > 0) { if (b.vy > 6) evl.push({ t: 'rail', a: b.id }); b.vy = -b.vy * t.railE; } b.y = my; }
+    else if (b.y < -my) { if (b.vy < 0) { if (-b.vy > 6) evl.push({ t: 'rail', a: b.id }); b.vy = -b.vy * t.railE; } b.y = -my; }
+  }
+  for (let i = 0; i < bs.length; i++) {
+    const a = bs[i]; if (!a.on || a.kind === 's') continue;
+    for (let j = i + 1; j < bs.length; j++) {
+      const b = bs[j]; if (!b.on || b.kind === 's') continue;
+      const dx = b.x - a.x, dy = b.y - a.y, min = a.r + b.r, d2 = dx * dx + dy * dy;
+      if (d2 >= min * min) continue;
+      const d = Math.sqrt(d2) || 0.001, nx = dx / d, ny = dy / d;
+      const push = (min - d) / (a.m + b.m);
+      a.x -= nx * push * b.m; a.y -= ny * push * b.m; b.x += nx * push * a.m; b.y += ny * push * a.m;
+      const rel = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny;
+      if (rel <= 0) continue;
+      const J = ((1 + t.ballE) * rel) / (1 / a.m + 1 / b.m);
+      a.vx -= (J / a.m) * nx; a.vy -= (J / a.m) * ny; b.vx += (J / b.m) * nx; b.vy += (J / b.m) * ny;
+      a.sx = a.vx; a.sy = a.vy; b.sx = b.vx; b.sy = b.vy;
+      evl.push({ t: 'hit', a: a.id, b: b.id, v: rel });
+    }
+  }
+  const s = bs.find((b) => b.kind === 's');
+  if (s && s.on) {
+    for (const c of bs) {
+      if (c === s || !c.on) continue;
+      const dx = c.x - s.x, dy = c.y - s.y, d = Math.hypot(dx, dy);
+      if (d < 1e-9 || d < RING_RI - c.r || d > RING_RO + c.r) continue;
+      const nx = dx / d, ny = dy / d, outer = d >= RING_RM;
+      const target = outer ? RING_RO + c.r : RING_RI - c.r;
+      c.x = s.x + nx * target; c.y = s.y + ny * target;
+      const u = (c.vx - s.vx) * nx + (c.vy - s.vy) * ny;
+      const closing = outer ? -u : u;
+      if (closing <= 0) continue;
+      const J = (1 + t.ballE) * closing / (1 / c.m + 1 / s.m);
+      const cx = outer ? nx : -nx, cy = outer ? ny : -ny;
+      c.vx += (J / c.m) * cx; c.vy += (J / c.m) * cy;
+      s.vx -= (J / s.m) * cx; s.vy -= (J / s.m) * cy;
+      c.sx = c.vx; c.sy = c.vy; s.sx = s.vx; s.sy = s.vy;
+      evl.push({ t: 'hit', a: s.id, b: c.id, ring: outer ? 'outer' : 'inner', v: closing });
+    }
+  }
+  for (const b of bs) if (b.on) contain(b, t, evl);
+  return bs.some((b) => b.on && (b.vx || b.vy));
+}
+function setAnnulus(v) {
+  annulusOn = !!v;
+  const btn = document.getElementById('annulusBtn');
+  if (btn) btn.textContent = annulusOn ? 'فيزياء حلقية: تعمل' : 'فيزياء حلقية: إيقاف';
+}
+let dragging = false, dragTarget = null, dragOffset = { x: 0, y: 0 }, dragSamples = [];
+const raycaster = new THREE.Raycaster(), ndc = new THREE.Vector2();
+const groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hit3 = new THREE.Vector3();
+function pointerWorld(e) {
+  const rect = canvas.getBoundingClientRect();
+  ndc.set(((e.clientX - rect.left) / rect.width) * 2 - 1, -(((e.clientY - rect.top) / rect.height) * 2 - 1));
+  raycaster.setFromCamera(ndc, camera);
+  return raycaster.ray.intersectPlane(groundPlane, hit3) ? { x: hit3.x, y: hit3.z } : null;
+}
+canvas.addEventListener('pointerdown', (e) => {
+  const s = balls.find((b) => b.kind === 's');
+  if (!s || !s.on) return;
+  const w = pointerWorld(e);
+  if (!w || Math.hypot(w.x - s.x, w.y - s.y) > T.strikerR * 1.35) return;
+  dragging = true;
+  dragOffset = { x: s.x - w.x, y: s.y - w.y };
+  dragTarget = { x: s.x, y: s.y };
+  dragSamples = [{ x: s.x, y: s.y, t: performance.now() }];
+  s.vx = s.vy = 0; clipOrbit = false;
+  try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* تجاهل */ }
+  e.preventDefault();
+});
+canvas.addEventListener('pointermove', (e) => {
+  if (!dragging) return;
+  const s = balls.find((b) => b.kind === 's');
+  if (!s) return;
+  const limX = T.W / 2 - s.r, limY = T.H / 2 - s.r;
+  const evs = (typeof e.getCoalescedEvents === 'function' && e.getCoalescedEvents().length) ? e.getCoalescedEvents() : [e];
+  for (const ce of evs) {
+    const w = pointerWorld(ce);
+    if (!w) continue;
+    const tx = Math.max(-limX, Math.min(limX, w.x + dragOffset.x));
+    const ty = Math.max(-limY, Math.min(limY, w.y + dragOffset.y));
+    dragTarget = { x: tx, y: ty };
+    dragSamples.push({ x: tx, y: ty, t: ce.timeStamp });
+    if (dragSamples.length > 64) dragSamples.shift();
+  }
+});
+function endDrag() {
+  if (!dragging) return;
+  dragging = false;
+  const s = balls.find((b) => b.kind === 's');
+  if (s && s.on) {
+    const now = performance.now();
+    let rec = dragSamples.filter((p) => now - p.t <= 320);
+    if (rec.length < 2 && dragSamples.length >= 2) {
+      const tail = dragSamples.slice(-2);
+      const dtAll = (tail[1].t - tail[0].t) / 1000;
+      if (dtAll >= 0.03 && dtAll <= 0.5 && now - tail[1].t <= 350) rec = tail;
+    }
+    if (rec.length >= 2) {
+      const L = rec[rec.length - 1];
+      let m = rec.length - 1;
+      while (m > 0 && Math.hypot(rec[m].x - L.x, rec[m].y - L.y) < 1e-6) m--;
+      if (m > 0 && now - rec[m].t <= 220) {
+        const M = rec[m];
+        let a = M;
+        for (let i = m - 1; i >= 0; i--) {
+          const dx = M.x - rec[i].x, dy = M.y - rec[i].y;
+          const px = rec[i + 1].x - rec[i].x, py = rec[i + 1].y - rec[i].y;
+          if (dx * px + dy * py <= 0) break;
+          a = rec[i];
+        }
+        const dt = (M.t - a.t) / 1000;
+        if (dt >= 0.02 && (M.x !== a.x || M.y !== a.y)) {
+          let vx = (M.x - a.x) / dt, vy = (M.y - a.y) / dt;
+          const sp = Math.hypot(vx, vy);
+          if (sp > T.max) { vx *= T.max / sp; vy *= T.max / sp; }
+          s.vx = vx; s.vy = vy; s.sx = vx; s.sy = vy;
+        }
+      }
+    }
+  }
+  dragTarget = null;
+}
+canvas.addEventListener('pointerup', endDrag);
+canvas.addEventListener('pointercancel', endDrag);
+
 function loop(now) {
   requestAnimationFrame(loop);
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
-  if (!frozen) {
+  if (dragging && dragTarget) {
+    const ds = balls.find((b) => b.kind === 's');
+    if (ds && ds.on) {
+      const mvx = dragTarget.x - ds.x, mvy = dragTarget.y - ds.y, md = Math.hypot(mvx, mvy);
+      if (md > 0) { const k = Math.min(0.65, 2.2 / md); ds.x += mvx * k; ds.y += mvy * k; }
+      ds.vx = ds.vy = 0;
+      for (const c of balls) {
+        if (c === ds || !c.on) continue;
+        const dx = c.x - ds.x, dy = c.y - ds.y, d = Math.hypot(dx, dy);
+        if (d < 1e-9 || d < RING_RI - c.r || d > RING_RO + c.r) continue;
+        const target = (annulusOn && d < RING_RM) ? RING_RI - c.r : RING_RO + c.r;
+        c.x = ds.x + (dx / d) * target; c.y = ds.y + (dy / d) * target;
+      }
+    }
+  }
+  if (!frozen && !dragging) {
     acc += dt;
     ev.length = 0;
     let guard = 0;
-    while (acc >= DT && guard++ < 40) { moving = step(balls, pocketsOn ? T : TNoPockets, ev); acc -= DT; }
+    while (acc >= DT && guard++ < 40) { moving = physStep(); acc -= DT; }
     if (guard >= 40) acc = 0;
   }
   syncMeshes(dt);
   if (clipOrbit) { orbitCam(dt); if (!moving) clipOrbit = false; }
   else applyCam();
-  renderer.render(scene, camera);
+  if (renderOn) renderer.render(scene, camera);
 }
 function resize() {
   const w = innerWidth, h = innerHeight;
@@ -323,14 +488,20 @@ document.getElementById('shoot').addEventListener('click', shoot);
 document.getElementById('reset').addEventListener('click', reset);
 document.getElementById('pocketsOnBtn')?.addEventListener('click', () => setPockets(true));
 document.getElementById('pocketsOffBtn')?.addEventListener('click', () => setPockets(false));
+document.getElementById('annulusBtn')?.addEventListener('click', () => setAnnulus(!annulusOn));
 
 resize(); reset(); setCam('seated');
 requestAnimationFrame(loop);
 window.__royal = {
-  ready: true, T, TNoPockets, setCam, shoot, reset, setPockets,
+  ready: true, T, TNoPockets, setCam, shoot, reset, setPockets, setAnnulus, camera,
   get pocketsOn() { return pocketsOn; },
+  get annulusOn() { return annulusOn; },
+  get dragging() { return dragging; },
+  get dragSamples() { return dragSamples.map((p) => ({ x: +p.x.toFixed(2), y: +p.y.toFixed(2), t: Math.round(p.t) })); },
   get balls() { return balls; },
   stopAll() { for (const b of balls) b.vx = b.vy = 0; clipOrbit = false; },
   freeze(v) { frozen = !!v; },
-  stepN(n) { ev.length = 0; let m = false; for (let i = 0; i < n; i++) m = step(balls, pocketsOn ? T : TNoPockets, ev) || m; syncMeshes(0); return m; },
+  setRender(v) { renderOn = !!v; },
+  get renderOn() { return renderOn; },
+  stepN(n) { ev.length = 0; let m = false; for (let i = 0; i < n; i++) m = physStep() || m; syncMeshes(0); return m; },
 };
