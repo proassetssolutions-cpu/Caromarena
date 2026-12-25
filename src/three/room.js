@@ -23,7 +23,7 @@ const carpetRug = (ctx, w, h, base, gold) => {
 /* room: أحد ROOMS. floorY: ارتفاع الأرضية. يعيد {group, half, top, light} */
 export function buildRoom(room, hx, hz, floorY, topY, unit, withOpponent, giant = false) {
   // اتساع الغرفة وارتفاعها: اللوح الضخم يحتاج غرفة يسع فيها الجالس والكاميرا خلفه
-  const g = new THREE.Group(), fx = giant ? 5.2 : 3.7, fz = giant ? 6.6 : 3.7, W = hx * fx, D = hz * fz, H = giant ? Math.max(hx, hz) * 3.1 : Math.max(hx, hz) * 1.7, cy = floorY + H / 2;
+  const g = new THREE.Group(), fx = giant ? 7.4 : 3.7, fz = giant ? 9.2 : 3.7, W = hx * fx, D = hz * fz, H = giant ? Math.max(hx, hz) * 4.4 : Math.max(hx, hz) * 1.7, cy = floorY + H / 2;
   const wallTex = (w, h) => tex(w, h, (ctx, tw, th) => {
     if (room.kind === 'wood') woodLines(ctx, tw, th, room.wall);
     else if (room.kind === 'tile') tiles(ctx, tw, th, room.wall, 'rgba(233,196,106,.55)');
@@ -46,7 +46,7 @@ export function buildRoom(room, hx, hz, floorY, topY, unit, withOpponent, giant 
   const fm = new THREE.Mesh(new THREE.PlaneGeometry(W, D), std({ map: floorTex, roughness: 0.75, envMapIntensity: 0.2 }));
   fm.rotation.x = -Math.PI / 2; fm.position.y = floorY; fm.receiveShadow = true; g.add(fm);
   // مصابيح معلّقة فوق الطاولة: مصدر الضوء الذي نسقط منه الظل
-  const gold = std({ color: '#c99a46', metalness: 0.9, roughness: 0.3 }), lampY = topY + Math.max(hx, hz) * 0.8 + (room.hang || 0);
+  const gold = std({ color: '#c99a46', metalness: 0.9, roughness: 0.3 }), lampY = topY + Math.max(hx, hz) * (giant ? 1.5 : 0.8) + (room.hang || 0);
   const bulb = new THREE.MeshBasicMaterial({ color: room.kind === 'neon' ? '#c79bff' : room.light });
   const n = room.kind === 'arena' ? 1 : 3, minD = Math.min(hx, hz);
   for (let i = 0; i < n; i++) {

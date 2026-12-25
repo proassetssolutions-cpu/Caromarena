@@ -72,41 +72,53 @@ export function addRoom(view, room, seat, opponent) {
 /* منظور الجلوس: كأنك جالس إلى الطاولة. الكاميرا خلف خط الرمي، على ارتفاع عين فوق سطح اللعب
    ترتفع بما يكفي ليظهر اللوح كله بين أشرطة الواجهة. yaw اتجاه النظر بعد التدوير الحر، وyawSeat اتجاه المقعد: تبقى العين خلف خط صاحب الدور وداخل الغرفة */
 export function seatedFrame(view, yaw, yawSeat = yaw) {
-  const [hx, hz, hy] = view.outer, giant = !!view.giant, square = hz <= hx * 1.02, ext = Math.max(hx, hz);
-  // ارتفاع العين فوق اللوح (منسوباً بأكبر بعد للوح) وزاوية النظر نحو الأسفل: لوح ضخم مربع، أو لوح طويل من طرفه
-  const pitch = clamp((giant ? (square ? 0.5 : 0.42) : view.carrom ? 0.56 : hz > hx * 1.02 ? 0.36 : 0.5) + (view.rig.pitchOffset || 0) * 0.7, 0.2, 1.25);
-  const u = view.T?.R || view.unit;
-  const eyeH = giant ? ext * (square ? 1.2 : 0.85) : (hy + (view.carrom ? 1 : 5)) * 2.2;
-  const cam = view.camera, proj = new THREE.Vector3(), pos = new THREE.Vector3(), look = new THREE.Vector3();
-  /* نقطة النظر عند مسافة t أمام المركز في اتجاه النظر الأفقي (نحو الجالس المقابل) */
-  const at = (t) => look.set(-Math.sin(yaw) * t, 0, -Math.cos(yaw) * t);
-  const place = (d) => { pos.copy(look).addScaledVector(new THREE.Vector3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)), d); cam.position.copy(pos); cam.lookAt(look); cam.updateMatrixWorld(); };
-  /* حدود زوايا الطاولة المُسقطة بين أشرطة الواجهة */
+  const [hx, hz, hy] = view.outer, giant = !!view.giant, ext = Math.max(hx, hz);
+  /* ارتفاع العين وزاوية النظر: لوح ضخم مربع، أو لوح طويل من طرفه، أو طاولة بلياردو من جانبها */
+  const longTable = giant ? view.giant.rules.seat === 'h' : hz > hx * 1.02;
+  const pitch = clamp((giant ? (longTable ? 0.5 : 0.42) : view.carrom ? 0.56 : longTable ? 0.36 : 0.5) + (view.rig.pitchOffset || 0) * 0.7, 0.2, 1.25);
+  const dir = new THREE.Vector3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
+  /* المساحة التي يجب أن تظهر الطاولة كاملة داخلها بين أشرطة الواجهة (إحداثيات الشاشة من −1 إلى 1) */
   const top = 1 - (2 * 78) / 720, bottom = -1 + (2 * 50) / 720, side = 1 - (2 * 84) / Math.max(720, (720 * view.w) / view.h);
-  const fits = (m) => m.mx <= side && m.y1 <= top && m.y0 >= bottom;
-  const bounds = () => {
+  const cam = view.camera, proj = new THREE.Vector3(), pos = new THREE.Vector3(), look = new THREE.Vector3();
+  const u = view.T?.R || view.unit, rm = view.room;
+  /* اتجاه أفقي من الجالس إلى داخل الطاولة */
+  const fx = -Math.sin(yaw), fz = -Math.cos(yaw);
+  const insideRoom = (p) => {
+    if (!rm?.half) return true;
+    return p.y <= rm.floorY + rm.height - u && p.y >= view.outer[2] + u * 0.8 && Math.abs(p.x) <= rm.half[0] - u && Math.abs(p.z) <= rm.half[1] - u;
+  };
+  /* الكاميرا على امتداد dir من مركز اللوح بمسافة d. نقطة النظر look تُحرّك اتجاه الكاميرا فقط ولا تحرّك موضعها */
+  const setCam = (d, s) => {
+    pos.copy(dir).multiplyScalar(d);
+    look.set(fx * s, 0, fz * s);
+    cam.position.copy(pos); cam.lookAt(look); cam.updateMatrixWorld();
     let mx = 0, y0 = 9, y1 = -9;
     for (const x of [-hx, hx]) for (const z of [-hz, hz]) { proj.set(x, hy, z).project(cam); mx = Math.max(mx, Math.abs(proj.x)); y0 = Math.min(y0, proj.y); y1 = Math.max(y1, proj.y); }
     return { mx, y0, y1 };
   };
-  /* طول المنظر: نقطة النظر بعيدة عن العين فتظهر الطاولة كلها من ارتفاع ثابت للعين */
-  const dMax = eyeH / Math.sin(pitch);
-  let lo = ext * 0.1, hi = dMax, best = null;
-  for (let i = 0; i < 26; i++) { const d = (lo + hi) / 2, t = (d * Math.cos(pitch)) * 0.92; at(t); place(d); const m = bounds(); if (fits(m)) { hi = d; best = d; } else lo = d; }
-  at(hi * Math.cos(pitch) * 0.92); place(hi);
-  // إن لم تتسع الطاولة، نوجّه النظر نحو وسطها ونضبط المسافة لأصغر بعد
-  if (!best) { at(0); lo = ext * 0.1; hi = ext * 20; for (let i = 0; i < 26; i++) { const d = (lo + hi) / 2; place(d); fits(bounds()) ? (hi = d) : (lo = d); } place(hi); }
-  // توسيط رأسي دقيق عند المسافة نفسها: نقطة النظر تتقدم أو تتراجع على الأرض
-  let m = bounds(), off = (m.y0 + m.y1) / 2 - (top + bottom) / 2;
-  for (let k = 0; k < 2 && Math.abs(off) > 0.01; k++) {
-    const t0 = -(Math.sin(yaw) * look.x + Math.cos(yaw) * look.z), shift = (off * hi * Math.tan((cam.fov * Math.PI) / 360)) / Math.sin(pitch);
-    const t1 = t0 + shift, ok0 = { ...m }; let a = t0, c = t1;
-    at(t1); place(hi); m = bounds();
-    if (!fits(m) && fits(ok0)) { for (let i = 0; i < 14; i++) { const mid = (a + c) / 2; at(mid); place(hi); const mm = bounds(), o2 = (mm.y0 + mm.y1) / 2 - (top + bottom) / 2; (Math.sign(o2) === Math.sign(off) ? a = mid : c = mid); } at((a + c) / 2); place(hi); m = bounds(); }
-    off = (m.y0 + m.y1) / 2 - (top + bottom) / 2;
-  }
-  void u; void yawSeat;
-  return { pos: pos.clone(), look: look.clone(), ok: fits(m) };
+  const fits = (m) => m.mx <= side && m.y1 <= top + 0.01 && m.y0 >= bottom - 0.01;
+  /* ١) أصغر مسافة تظهر عندها الطاولة كاملة، والكاميرا تنظر إلى مركز اللوح */
+  const fitDist = (s) => {
+    let lo = ext * 0.2, hi = ext * 26;
+    for (let i = 0; i < 22; i++) { const mid = (lo + hi) / 2; setCam(mid, s); (fits(setCam(mid, s)) && insideRoom(pos)) ? (hi = mid) : (lo = mid); }
+    return hi;
+  };
+  let s = 0, d = fitDist(0);
+  /* ٢) توسيط رأسي: ندير الكاميرا نحو نقطة أبعد أو أقرب على الأرض حتى يتساوى ما فوق الطاولة وما تحتها في الصورة */
+  const centre = (d) => {
+    let m = setCam(d, 0), e0 = (m.y0 + m.y1) / 2 - (top + bottom) / 2;
+    if (Math.abs(e0) < 0.01) return 0;
+    let a = -ext * 3, c = ext * 3;
+    for (let i = 0; i < 20; i++) { const mid = (a + c) / 2, mm = setCam(d, mid), e = (mm.y0 + mm.y1) / 2 - (top + bottom) / 2; (e > 0) === (e0 > 0) ? (a = mid) : (c = mid); }
+    const best = (a + c) / 2, mm = setCam(d, best);
+    // إن لم يتحسن التوسيط نبقى على المركز
+    return Math.abs((mm.y0 + mm.y1) / 2 - (top + bottom) / 2) <= Math.abs(e0) ? best : 0;
+  };
+  for (let pass = 0; pass < 3; pass++) { s = centre(d); d = fitDist(s); }
+  s = centre(d);
+  const m = setCam(d, s);
+  void yawSeat;
+  return { pos: pos.clone(), look: look.clone(), ok: fits(m) && insideRoom(pos) };
 }
 
 /* أبعد العين pos عن نقطة النظر look بالمقدار الذي يظهر عنده اللوح كله بين أشرطة الواجهة، مع توسيطه رأسياً. يعدّل الاثنين في مكانهما */
@@ -150,6 +162,8 @@ function giantFit(view, posIn, lookIn) {
 /* إعادة حساب الكاميرا في كل إطار بحسب وضعها وموضعها الحر. yaw اتجاه المقعد الثابت */
 export function applyRig(view, rig, yaw, dt, from, angle) {
   view.yawSeat = yaw;
+  /* حد التقريب: لا يخرج اللوح الضخم من الشاشة دون قصد — في منظور الجلوس يكون التقريب لطيفاً */
+  if (view.giant) rig.zoom = rig.view === 'seated' ? clamp(rig.zoom, 0.9, 1.8) : clamp(rig.zoom, 0.7, 1.8);
   let want;
   const key = `${rig.view}|${rig.yaw.toFixed(4)}|${rig.zoom.toFixed(3)}|${rig.pan[0].toFixed(3)}|${rig.pan[1].toFixed(3)}|${yaw.toFixed(4)}|${view.w}x${view.h}`;
   if (view.mode === 'follow' && from) {
@@ -163,7 +177,7 @@ export function applyRig(view, rig, yaw, dt, from, angle) {
       // التدوير الحر يخص منظور الجلوس؛ المنظر العلوي والمائل ينظران من فوق اللوح ولا يدوران معه
       if (rig.view !== 'seated' && rig.yaw !== 0) rig.yaw = 0;
       let f;
-      if (rig.view === 'seated') { f = seatedFrame(view, a, yaw); if (!f.ok) f = view.frame(view.carrom ? 1.05 : 0.98, a); }
+      if (rig.view === 'seated') { f = seatedFrame(view, a, yaw); view.dbg = { ok: f.ok, pos: f.pos.toArray().map((x) => +x.toFixed(1)), look: f.look.toArray().map((x) => +x.toFixed(1)), a: +a.toFixed(2) }; if (!f.ok) f = view.frame(view.carrom ? 1.05 : 0.98, a); }
       else if (rig.view === 'top') f = view.frame(view.giant ? 1.3 : 1.555, a);
       else if (rig.view === 'free') {
         // كاميرا حرة: دوران حول الطاولة على ارتفاع متوسط، إن كان اللوح كله يظهر وإلا تُرفع

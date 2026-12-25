@@ -202,7 +202,7 @@ export default function Game({ cfg, look, fx, spinFx, quality, winGlyphs, onExit
   useEffect(() => {
     const hall = room || (giant ? { ...hallOf(cfg.game), a: look.arena.a, b: look.arena.b, light: look.arena.light, kind: giant.style === 'marble' ? 'hall' : giant.style === 'wood' ? 'tile' : 'carpet' } : null);
     const m0 = G.current.m, opp = prefs.opponent === false || cfg.variant === 'practice' ? null
-      : giant && m0.players.length === 2 ? ({ [Math.PI]: 'face', [-Math.PI / 2]: 'right', [Math.PI / 2]: 'left' }[seatYaw(m0, 1)] || 'face') // الخصم جالس حيث يقع خط رميه
+      : giant && m0.players.length === 2 ? ({ [Math.PI]: 'face', [Math.PI / 2]: 'right', [-Math.PI / 2]: 'left' }[seatYaw(m0, 1)] || 'face') // الخصم في الجهة التي يجلس فيها: +x يمين اللوح، −x يساره
         : cfg.players[1]?.ai ? 'face' : null;
     const v = new View(canvas.current, { game: cfg.game === 'carrom' ? 'carrom' : 'pool', look, quality, giant, room: hall, opponent: opp });
     api.current = v;
