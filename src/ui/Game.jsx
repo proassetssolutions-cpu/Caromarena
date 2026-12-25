@@ -7,7 +7,7 @@ import { VIEW_LABEL, pinchState, pinchMove, pinchEnd } from '../three/camera.js'
 import { hallOf } from '../meta/world.js';
 import { step, DT } from '../engine/physics.js';
 import { think } from '../engine/ai.js';
-import { sfx } from '../audio.js';
+import { sfx, slideSound } from '../audio.js';
 import { L, tx } from '../i18n.js';
 import { Icon } from './icons.jsx';
 import { AV } from './art.js';
@@ -53,7 +53,7 @@ function PlayerCard({ m, i, info, active, side }) {
   );
 }
 
-export default function Game({ cfg, look, fx, spinFx, quality, winGlyphs, onExit, onEnd, onSfxSettings, room = null, prefs = {} }) {
+export default function Game({ cfg, look, fx, spinFx, quality, lighting, winGlyphs, onExit, onEnd, onSfxSettings, room = null, prefs = {} }) {
   const canvas = useRef(), wrap = useRef(), api = useRef(), powerRef = useRef();
   const [, setTick] = useState(0), [phase, setPhase] = useState('aim'), [banner, setBanner] = useState(null), [paused, setPaused] = useState(false), [result, setResult] = useState(null);
   const [power, setPower] = useState(0), [spin, setSpin] = useState([0, 0]), [striker, setStriker] = useState(0), [cam, setCam] = useState('angle'), [canReplay, setCanReplay] = useState(false), [orbit, setOrbit] = useState(false);
@@ -117,7 +117,7 @@ export default function Game({ cfg, look, fx, spinFx, quality, winGlyphs, onExit
   function settle() {
     const g = G.current, { m, ev, replay } = g.sim;
     for (const b of m.balls) b.vx = b.vy = b.sx = b.sy = b.z = 0;
-    g.sim = null;
+    g.sim = null; slideSound(0);
     if (online) return settleOnline(ev);
     if (replay) { g.cam = 'angle'; go(g.back); return redraw(); }
     const human = !m.players[m.turn].ai, shooter = m.turn, free = m.variant === 'practice' && isGiant(m.game);
@@ -194,7 +194,7 @@ export default function Game({ cfg, look, fx, spinFx, quality, winGlyphs, onExit
     const reg = isGiant(m.game) && m.variant !== 'practice';
     const res = { won, local, winner, stars, pots: g.pots, shots: m.shots, points: m.over.points, regPoints: reg ? (m.over.points || 0) + (m.score?.[winner] || 0) : null };
     go('over');
-    sfx(won || local ? 'win' : 'lose');
+    sfx((cfg.kind === 'cup' || cfg.kind === 'regcup') && won ? 'cup' : won || local ? 'win' : 'lose');
     const extra = onEnd(res) || {};
     setTimeout(() => setResult({ ...res, ...extra }), 900);
   }
@@ -204,7 +204,7 @@ export default function Game({ cfg, look, fx, spinFx, quality, winGlyphs, onExit
     const m0 = G.current.m, opp = prefs.opponent === false || cfg.variant === 'practice' ? null
       : giant && m0.players.length === 2 ? ({ [Math.PI]: 'face', [Math.PI / 2]: 'right', [-Math.PI / 2]: 'left' }[seatYaw(m0, 1)] || 'face') // الخصم في الجهة التي يجلس فيها: +x يمين اللوح، −x يساره
         : cfg.players[1]?.ai ? 'face' : null;
-    const v = new View(canvas.current, { game: cfg.game === 'carrom' ? 'carrom' : 'pool', look, quality, giant, room: hall, opponent: opp });
+    const v = new View(canvas.current, { game: cfg.game === 'carrom' ? 'carrom' : 'pool', look, quality, lighting, giant, room: hall, opponent: opp });
     api.current = v;
     v.rig.sens = prefs.camSens || 1; v.rig.preset(startView);
     const size = () => wrap.current && v.resize(wrap.current.clientWidth, wrap.current.clientHeight);
@@ -225,6 +225,9 @@ export default function Game({ cfg, look, fx, spinFx, quality, winGlyphs, onExit
             if (e.t === 'hit') sfx('hit', e.v, isCarrom(m.game)); else if (e.t === 'rail') sfx('rail', e.v);
             else { sfx('pot'); v.pot(e.a, e.x, e.y); buzz(8); }
           }
+          // صوت احتكاك/انزلاق الأحجار: شدته من سرعة أسرع قطعة متحركة
+          let spd = 0; for (const b of m.balls) if (b.on) spd = Math.max(spd, Math.hypot(b.vx || 0, b.vy || 0));
+          slideSound(Math.min(1, spd / 520));
           g.trace += 1;
           const lead = m.balls.find((b) => b.kind === 'cue' || b.kind === 's');
           if (g.trace % 2 === 0) v.trace(lead, look.effect);
@@ -451,7 +454,7 @@ export default function Game({ cfg, look, fx, spinFx, quality, winGlyphs, onExit
           <div className="panel small result">
             <h2 className="ribbon">{result.local ? L(`فاز ${m.players[result.winner].name}`, `${m.players[result.winner].name} wins`) : result.voided ? L('أُلغيت المباراة', 'Match voided') : result.won ? L('🏆 فوز رائع!', '🏆 You win!') : L('حظاً أوفر', 'Try again')}</h2>
             {result.stars && <div className="stars">{[1, 2, 3].map((s) => <span key={s} className={s <= result.stars ? 'on' : ''}>★</span>)}</div>}
-            <p>{L('الضربات', 'Shots')}: <b>{result.shots}</b> · {L('أدخلت', 'Potted')}: <b>{result.pots}</b>{result.regPoints != null && <> · {L('النقاط', 'Points')}: <b>{result.regPoints}</b></>}</p>
+            <p>{L('الضربات', 'Shots')}: <b>{result.shots}</b> · {L('أدخلت', 'Potted')}: <b>{result.pots}</b>{result.regPoints != null && <> · {L(result.won ? 'النقاط' : 'نقاط الفائز', result.won ? 'Points' : "Winner's points")}: <b>{result.regPoints}</b></>}</p>
             {result.lines?.map((x, i) => <p key={i} className="prize">{x}</p>)}
             {result.next && <button className="btn gold" onClick={result.next}>{result.nextLabel}</button>}
             {!cfg.cup && !online && <button className="btn" onClick={restart}>{L('العب مجدداً', 'Play again')}</button>}

@@ -14,24 +14,37 @@ const AI = () => ({ easy: L('سهل', 'Easy'), medium: L('متوسط', 'Medium')
 
 export function Home({ s, go, online }) {
   const gift = s.login.day !== today();
-  const tiles = [['regional', 'crown', 'الكيرم الإقليمي', 'Regional Carrom'], ['career', 'map', 'المراحل', 'Career'], ['offline', 'pad', 'دون إنترنت', 'Offline'], ['cups', 'cup', 'البطولات', 'Tournaments'], ['shop', 'cart', 'المتجر', 'Shop'], ['rewards', 'gift', 'المكافآت', 'Rewards'], ['profile', 'user', 'الملف الشخصي', 'Profile'], ['settings', 'gear', 'الإعدادات', 'Settings']];
-  if (online) tiles.splice(1, 0, ['online', 'globe', 'أونلاين', 'Online']);
+  const nav = [['shop', 'cart', 'المتجر', 'Shop'], ['cups', 'cup', 'البطولات', 'Tournaments'], ['career', 'map', 'المراحل', 'Career'], ['rewards', 'gift', 'المكافآت', 'Rewards'], ['rooms', 'eye', 'القاعات', 'Halls'], online ? ['online', 'globe', 'الأصدقاء', 'Friends'] : ['offline', 'pad', 'دون إنترنت', 'Offline'], ['settings', 'gear', 'الإعدادات', 'Settings']];
   return (
-    <main className="home" style={{ backgroundImage: `url(${hero})` }}>
+    <main className="home home2" style={{ backgroundImage: `url(${hero})` }}>
       <div className="top" dir="ltr">
         <button className="me" onClick={() => go('profile')} aria-label={L('ملفي', 'My profile')}><Avatar s={s} /><div><b>{s.name || L('اللاعب', 'Player')}</b><XP s={s} /></div></button>
         <Wallet s={s} />
       </div>
-      <div className="logo" dir="ltr"><span className="crown">♛</span><h1>ULTIMATE<br />CARROM &amp; BILLIARDS</h1><p>THE ULTIMATE CUE &amp; STRIKER CHALLENGE</p></div>
-      <div className="play">
-        <button className="btn gold big" onClick={() => go('select')}><Icon n="play" /> {L('ابدأ اللعب', 'Play')}</button>
-        <div className="quick">
-          <button className="btn" onClick={() => go('setup', { game: 'carrom' })}>{L('الكيرم Carrom', 'Carrom')}</button>
-          <button className="btn" onClick={() => go('setup', { game: '8ball' })}>{'\u200E8 Ball Pool'}</button>
-          <button className="btn" onClick={() => go('setup', { game: '9ball' })}>{'\u200E9 Ball Pool'}</button>
+      <div className="home-mid">
+        <aside className="modepanel">
+          <h2>{L('اختر نمط اللعبة', 'Choose your game')}</h2>
+          <div className="modecards">
+            <button className="modecard classic" style={{ backgroundImage: `url(${cardCarrom})` }} aria-label="الكيرم Carrom" onClick={() => go('setup', { game: 'carrom' })}>
+              <b>{L('الكيرم التقليدي', 'Classic Carrom')}</b><small>{L('التجربة الأصلية', 'The original experience')}</small><span className="btn gold sm">{L('العب الآن', 'Play now')}</span>
+            </button>
+            <button className="modecard regional" aria-label="الكيرم الإقليميRegional Carrom" onClick={() => go('regional')}>
+              <b>{L('الكيرم الإقليمي الكبير', 'Regional Giant Carrom')}</b><small>{L('باكستاني · إيراني · كردي', 'Pakistani · Iranian · Kurdish')}</small><span className="btn gold sm">{L('اختر النوع', 'Choose type')}</span>
+            </button>
+            <button className="modecard pool" style={{ backgroundImage: `url(${cardPool})` }} aria-label={'\u200E8 Ball Pool'} onClick={() => go('setup', { game: '8ball' })}>
+              <b>{L('البلياردو', 'Billiards')}</b><small>{'\u200E8-Ball & \u200E9-Ball'}</small><span className="btn gold sm">{L('العب الآن', 'Play now')}</span>
+            </button>
+          </div>
+        </aside>
+        <div className="home-center">
+          <div className="logo" dir="ltr"><span className="crown">♛</span><h1>ULTIMATE<br />CARROM WORLD</h1><p>Play • Compete • Win</p></div>
+          <button className="btn gold big playbig" onClick={() => go('select')}><Icon n="play" /> {L('ابدأ اللعب', 'Play')}</button>
         </div>
+        <button className="trophycard" onClick={() => go('cups')} aria-label={L('بطولة العالم', 'World championship')}>
+          <Trophy s={120} /><b>{L('بطولة العالم', 'World Cup')}</b><small>{L('قريباً', 'Coming soon')}</small>
+        </button>
       </div>
-      <nav className={'nine'}>{tiles.map(([id, icon, ar, en]) => <button key={id} onClick={() => go(id)}><Icon n={icon} s={38} /><b>{L(ar, en)}</b><small>{L(en, ar)}</small>{id === 'rewards' && gift && <em>!</em>}</button>)}</nav>
+      <nav>{nav.map(([id, icon, ar, en]) => <button key={id} onClick={() => go(id)}><Icon n={icon} s={34} /><b>{L(ar, en)}</b><small>{L(en, ar)}</small>{id === 'rewards' && gift && <em>!</em>}</button>)}</nav>
     </main>
   );
 }

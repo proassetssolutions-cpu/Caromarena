@@ -33,10 +33,17 @@ export function openDb(file) {
   CREATE TABLE IF NOT EXISTS reports(
     id INTEGER PRIMARY KEY, reporter INTEGER, target INTEGER, reason TEXT NOT NULL, match_id TEXT, created INTEGER NOT NULL,
     UNIQUE(reporter, target, match_id));
+  CREATE TABLE IF NOT EXISTS grants(
+    id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    type TEXT NOT NULL, payload TEXT NOT NULL, created INTEGER NOT NULL);
+  CREATE INDEX IF NOT EXISTS grants_user ON grants(user_id, id);
+  CREATE TABLE IF NOT EXISTS settings(k TEXT PRIMARY KEY, v TEXT NOT NULL);
   `);
+  // ترقية قواعد البيانات القديمة: عمود حظر للمالك
+  if (!db.pragma('table_info(users)').some((c) => c.name === 'banned')) db.exec('ALTER TABLE users ADD COLUMN banned INTEGER NOT NULL DEFAULT 0');
 
   const q = (sql) => db.prepare(sql);
-  const byId = q('SELECT id, name, avatar FROM users WHERE id=?');
+  const byId = q('SELECT id, name, avatar, banned FROM users WHERE id=?');
   const rating = (id, game) => q('SELECT rating, games, wins FROM ratings WHERE user_id=? AND game=?').get(id, game) || { rating: START_RATING, games: 0, wins: 0 };
   const profile = (id) => { const u = byId.get(id); return u && { ...u, carrom: rating(id, 'carrom'), billiards: rating(id, 'billiards') }; };
 
@@ -48,7 +55,37 @@ export function openDb(file) {
       const r = q('INSERT INTO users(name, name_key, token_hash, avatar, created) VALUES(?,?,?,?,?)').run(name, name.toLocaleLowerCase(), hash(token), avatar, Date.now());
       return { id: Number(r.lastInsertRowid), token };
     },
-    login: (token) => q('SELECT id FROM users WHERE token_hash=?').get(hash(token))?.id,
+    login: (token) => q('SELECT id FROM users WHERE token_hash=? AND banned=0').get(hash(token))?.id,
+    banned: (id) => !!q('SELECT banned FROM users WHERE id=?').get(id)?.banned,
+    setBanned: (id, b) => q('UPDATE users SET banned=? WHERE id=?').run(b ? 1 : 0, id).changes > 0,
+    /* تصنيف مباشر من لوحة المالك: إضافة أو تعيين */
+    setRating(id, game, delta, set) {
+      const cur = rating(id, game);
+      const next = Math.max(100, Math.min(6000, set != null ? set : cur.rating + delta));
+      q(`INSERT INTO ratings(user_id, game, rating) VALUES(?,?,?) ON CONFLICT(user_id, game) DO UPDATE SET rating=excluded.rating`).run(id, game, next);
+      return next;
+    },
+    addGrant(userId, type, payload) {
+      const r = q('INSERT INTO grants(user_id, type, payload, created) VALUES(?,?,?,?)').run(userId, type, JSON.stringify(payload), Date.now());
+      return Number(r.lastInsertRowid);
+    },
+    grantsAfter: (userId, after) => q('SELECT id, type, payload, created FROM grants WHERE user_id=? AND id>? ORDER BY id').all(userId, after | 0).map((g) => ({ ...g, payload: JSON.parse(g.payload) })),
+    setting: (k, v) => { if (v === undefined) return q('SELECT v FROM settings WHERE k=?').get(k)?.v; q('INSERT INTO settings VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v').run(k, String(v)); },
+    adminUsers(qs, limit = 100) {
+      const rows = qs ? q('SELECT id, name, avatar, banned, created FROM users WHERE name_key LIKE ? ORDER BY id DESC LIMIT ?').all(`%${String(qs).toLocaleLowerCase()}%`, limit)
+        : q('SELECT id, name, avatar, banned, created FROM users ORDER BY id DESC LIMIT ?').all(limit);
+      return rows.map((u) => ({ ...u, banned: !!u.banned, ratings: Object.fromEntries(q('SELECT game, rating, games, wins FROM ratings WHERE user_id=?').all(u.id).map((r) => [r.game, r])) }));
+    },
+    adminUser: (id) => { const u = q('SELECT id, name, avatar, banned, created FROM users WHERE id=?').get(id); return u && { ...u, banned: !!u.banned, ratings: Object.fromEntries(q('SELECT game, rating, games, wins FROM ratings WHERE user_id=?').all(id).map((r) => [r.game, r])), grants: q('SELECT COUNT(*) c FROM grants WHERE user_id=?').get(id).c }; },
+    adminStats: () => ({
+      users: q('SELECT COUNT(*) c FROM users').get().c,
+      banned: q('SELECT COUNT(*) c FROM users WHERE banned=1').get().c,
+      matchesDone: q("SELECT COUNT(*) c FROM matches WHERE status='done'").get().c,
+      reports: q('SELECT COUNT(*) c FROM reports').get().c,
+      grants: q('SELECT COUNT(*) c FROM grants').get().c,
+    }),
+    reportsList: (limit = 50) => q('SELECT r.id, r.reporter, r.target, r.reason, r.match_id, r.created, u.name AS target_name FROM reports r LEFT JOIN users u ON u.id=r.target ORDER BY r.id DESC LIMIT ?').all(limit),
+    recentMatches: (limit = 50) => q('SELECT id, game, p0, p1, rated, status, winner, reason, started, ended FROM matches ORDER BY started DESC LIMIT ?').all(limit),
     findName: (name) => q('SELECT id FROM users WHERE name_key=?').get(String(name).trim().toLocaleLowerCase())?.id,
     remove(id) {
       db.transaction(() => {
@@ -73,7 +110,7 @@ export function openDb(file) {
       if (!changed) return null;
       const delta = [0, 0];
       if (!voided && m.rated) {
-        const key = m.game === 'carrom' ? 'carrom' : 'billiards', r = m.seats.map((id) => rating(id, key));
+        const key = m.game === 'carrom' ? 'carrom' : ['8ball', '9ball'].includes(m.game) ? 'billiards' : m.game, r = m.seats.map((id) => rating(id, key));
         const expect = 1 / (1 + 10 ** ((r[1].rating - r[0].rating) / 400));
         for (const s of [0, 1]) {
           const k = r[s].games < 10 ? 48 : 32, won = winner === s ? 1 : 0;

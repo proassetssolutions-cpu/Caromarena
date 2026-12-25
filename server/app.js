@@ -2,7 +2,9 @@
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
-import { randomBytes, randomInt } from 'node:crypto';
+import { randomBytes, randomInt, createHash, timingSafeEqual } from 'node:crypto';
+let ADMIN_HTML = '';
+try { ADMIN_HTML = fs.readFileSync(new URL('./admin.html', import.meta.url), 'utf8'); } catch { ADMIN_HTML = '<h1>admin.html missing</h1>'; }
 import { WebSocketServer } from 'ws';
 import { openDb, START_RATING } from './db.js';
 import { checkShot } from './validate.js';
@@ -19,7 +21,7 @@ const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascri
 class Fail extends Error {}
 const fail = (code) => { throw new Fail(code); };
 
-export function createServer({ port = 8080, host = '0.0.0.0', dbFile = 'ucb.db', staticDir = null, turnMs = 45000, graceMs = 60000, registerPerHour = 20 } = {}) {
+export function createServer({ port = 8080, host = '0.0.0.0', dbFile = 'ucb.db', staticDir = null, turnMs = 45000, graceMs = 60000, registerPerHour = 20, adminToken = process.env.UCB_ADMIN_TOKEN || null } = {}) {
   const db = openDb(dbFile);
   const online = new Map(); // uid -> socket
   const matches = new Map(); // id -> match
@@ -125,6 +127,7 @@ export function createServer({ port = 8080, host = '0.0.0.0', dbFile = 'ucb.db',
   const free = (uid) => { if (playing.has(uid)) fail('already_playing'); };
   const validGame = (g) => (GAMES.includes(g) ? g : fail('bad_game'));
   function newRoom(uid, game, only = null) {
+    if (db.setting('maintenance') === '1') fail('maintenance');
     free(uid); dropRooms(uid); queue.delete(uid);
     let code; do code = String(randomInt(100000, 1000000)); while (rooms.has(code));
     rooms.set(code, { host: uid, game: validGame(game), only });
@@ -135,7 +138,7 @@ export function createServer({ port = 8080, host = '0.0.0.0', dbFile = 'ucb.db',
   const other = (uid, id) => (Number.isInteger(id) && id !== uid && db.user(id) ? id : fail('no_user'));
 
   const handlers = {
-    queue(uid, { game }) { free(uid); validGame(game); dropRooms(uid); queue.set(uid, { game, since: Date.now() }); setImmediate(matchmake); return {}; },
+    queue(uid, { game }) { if (db.setting('maintenance') === '1') fail('maintenance'); free(uid); validGame(game); dropRooms(uid); queue.set(uid, { game, since: Date.now() }); setImmediate(matchmake); return {}; },
     leave(uid) { queue.delete(uid); dropRooms(uid); return {}; },
     'room.create': (uid, { game }) => ({ code: newRoom(uid, game) }),
     'room.join'(uid, { code }) {
@@ -205,6 +208,7 @@ export function createServer({ port = 8080, host = '0.0.0.0', dbFile = 'ucb.db',
   };
 
   function attach(uid, ws) {
+    if (db.banned(uid)) { ws.close(4003, 'banned'); return; }
     const old = online.get(uid);
     ws.uid = uid; online.set(uid, ws);
     if (old && old !== ws) { old.uid = null; old.close(4001, 'replaced'); }
@@ -240,9 +244,89 @@ export function createServer({ port = 8080, host = '0.0.0.0', dbFile = 'ucb.db',
     for (const u of match.seats) match.away[u] = setTimeout(() => end(match, null, 'server_restart'), graceMs);
   }
 
+  const isAdmin = (req) => {
+    if (!adminToken) return false;
+    const a = createHash('sha256').update(String(req.headers['x-admin-token'] || '')).digest(), b = createHash('sha256').update(adminToken).digest();
+    return timingSafeEqual(a, b);
+  };
+  const json = (res, code, obj) => { res.writeHead(code, { 'content-type': 'application/json; charset=utf-8' }); res.end(JSON.stringify(obj)); };
+  const readJson = (req) => new Promise((resolve) => {
+    let data = ''; req.on('data', (c) => { data += c; if (data.length > 65536) req.destroy(); });
+    req.on('end', () => { try { resolve(JSON.parse(data || '{}')); } catch { resolve(null); } });
+    req.on('error', () => resolve(null));
+  });
+  const ITEM_PREFIX = { cue: 'cue', striker: 'str', ptable: 'pt', board: 'bd', balls: 'bl', coins: 'cn', effect: 'fx', winfx: 'wf', avatar: 'av', frame: 'fr' };
+  async function adminApi(req, res, url) {
+    if (!adminToken) return json(res, 503, { error: 'admin_not_configured' });
+    const seg = url.pathname.split('/').filter(Boolean); // admin api ...
+    // منح اللاعب: رمز المالك أو رمز اللاعب نفسه
+    if (seg[2] === 'grants' && req.method === 'GET') {
+      const user = Number(url.searchParams.get('user')), after = Number(url.searchParams.get('after') || 0);
+      const pid = req.headers['x-player-token'] ? db.login(String(req.headers['x-player-token'])) : null;
+      if (!isAdmin(req) && pid !== user) return json(res, 401, { error: 'unauthorized' });
+      if (!db.user(user)) return json(res, 404, { error: 'no_user' });
+      return json(res, 200, { grants: db.grantsAfter(user, after) });
+    }
+    if (!isAdmin(req)) return json(res, 401, { error: 'unauthorized' });
+    try {
+      if (req.method === 'GET' && seg[2] === 'status') return json(res, 200, { ...db.adminStats(), online: online.size, liveMatches: matches.size, queue: queue.size });
+      if (req.method === 'GET' && seg[2] === 'settings') return json(res, 200, { announcement: db.setting('announcement') || '', maintenance: db.setting('maintenance') === '1' });
+      if (req.method === 'POST' && seg[2] === 'settings') {
+        const b = await readJson(req); if (!b) return json(res, 400, { error: 'bad_json' });
+        if (typeof b.announcement === 'string') db.setting('announcement', b.announcement.slice(0, 200));
+        if (typeof b.maintenance === 'boolean') db.setting('maintenance', b.maintenance ? '1' : '0');
+        return json(res, 200, { ok: true });
+      }
+      if (req.method === 'GET' && seg[2] === 'users' && !seg[3]) return json(res, 200, { users: db.adminUsers(url.searchParams.get('q') || '', Math.min(200, Number(url.searchParams.get('limit') || 100))) });
+      if (req.method === 'GET' && seg[2] === 'reports') return json(res, 200, { reports: db.reportsList(80) });
+      if (req.method === 'GET' && seg[2] === 'matches') return json(res, 200, { matches: db.recentMatches(80) });
+      const uid = Number(seg[3]);
+      if (seg[2] === 'users' && uid) {
+        if (!db.user(uid)) return json(res, 404, { error: 'no_user' });
+        if (req.method === 'GET' && !seg[4]) return json(res, 200, { user: db.adminUser(uid) });
+        const b = await readJson(req); if (!b) return json(res, 400, { error: 'bad_json' });
+        if (seg[4] === 'ban' && req.method === 'POST') {
+          const banned = !!b.banned; db.setBanned(uid, banned);
+          if (banned) { queue.delete(uid); dropRooms(uid); const ws = online.get(uid); if (ws) { ws.uid = null; ws.close(4003, 'banned'); online.delete(uid); } }
+          return json(res, 200, { ok: true, banned });
+        }
+        if (seg[4] === 'rating' && req.method === 'POST') {
+          if (!RATING_KEYS.includes(b.game)) return json(res, 400, { error: 'bad_game' });
+          const delta = b.delta != null ? Math.max(-1000, Math.min(1000, Math.trunc(b.delta) || 0)) : undefined;
+          const set = b.set != null ? Math.max(100, Math.min(6000, Math.trunc(b.set) || 100)) : undefined;
+          if (delta === undefined && set === undefined) return json(res, 400, { error: 'bad_rating' });
+          return json(res, 200, { rating: db.setRating(uid, b.game, delta || 0, set) });
+        }
+        if (seg[4] === 'grant' && req.method === 'POST') {
+          let payload = null;
+          if (b.type === 'wallet') {
+            const coins = Math.max(-10000000, Math.min(10000000, Math.trunc(b.coins) || 0)), gems = Math.max(-1000000, Math.min(1000000, Math.trunc(b.gems) || 0)), xp = Math.max(-1000000, Math.min(1000000, Math.trunc(b.xp) || 0));
+            if (!coins && !gems && !xp) return json(res, 400, { error: 'bad_wallet' });
+            payload = { type: 'wallet', coins, gems, xp };
+          } else if (b.type === 'unlock') {
+            if (!['carrom', 'pool', 'both'].includes(b.tab)) return json(res, 400, { error: 'bad_tab' });
+            payload = { type: 'unlock', tab: b.tab, n: Math.max(1, Math.min(200, Math.trunc(b.n) || 1)) };
+          } else if (b.type === 'item') {
+            const prefix = ITEM_PREFIX[b.kind];
+            if (!prefix || !new RegExp(`^${prefix}\\d{1,3}$`).test(String(b.item || ''))) return json(res, 400, { error: 'bad_item' });
+            payload = { type: 'item', kind: b.kind, id: b.item };
+          } else if (b.type === 'cupReset') {
+            if (!/^[a-z0-9_]{1,24}$/.test(String(b.cup || ''))) return json(res, 400, { error: 'bad_cup' });
+            payload = { type: 'cupReset', cup: b.cup };
+          } else return json(res, 400, { error: 'bad_type' });
+          return json(res, 200, { grant: db.addGrant(uid, b.type, payload) });
+        }
+      }
+      return json(res, 404, { error: 'not_found' });
+    } catch (e) { console.error('admin', e); return json(res, 500, { error: 'server_error' }); }
+  }
+
   const server = http.createServer((req, res) => {
     const url = new URL(req.url, 'http://x');
     if (url.pathname === '/health') { res.writeHead(200, { 'content-type': 'application/json' }); return res.end(JSON.stringify({ ok: true, online: online.size, matches: matches.size, queue: queue.size, uptime: Math.round(process.uptime()) })); }
+    if (url.pathname === '/admin' && req.method === 'GET') { res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); return res.end(ADMIN_HTML); }
+    if (url.pathname === '/settings' && req.method === 'GET') return json(res, 200, { announcement: db.setting('announcement') || '', maintenance: db.setting('maintenance') === '1' });
+    if (url.pathname.startsWith('/admin/api/')) return adminApi(req, res, url);
     if (!staticDir) { res.writeHead(404); return res.end(); }
     const file = path.join(staticDir, path.normalize(url.pathname === '/' ? '/index.html' : url.pathname));
     fs.readFile(file, (err, data) => {

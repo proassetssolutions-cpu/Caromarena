@@ -13,7 +13,7 @@ export const errorText = (code) => ({
   name_taken: L('الاسم محجوز', 'Name is taken'), bad_name: L('الاسم من ٣ إلى ١٦ حرفاً أو رقماً', 'Name: 3–16 letters or digits'), bad_token: L('رمز الاستعادة غير صحيح', 'Wrong recovery code'),
   no_room: L('لا توجد غرفة بهذا الرمز', 'No room with that code'), own_room: L('هذه غرفتك أنت', 'That is your own room'), no_user: L('لم نجد لاعباً بهذا الاسم', 'No such player'),
   already_friends: L('أنتما صديقان بالفعل', 'Already friends'), peer_gone: L('اللاعب غير متاح الآن', 'Player is not available'), already_playing: L('لديك مباراة جارية', 'You are already in a match'),
-  offline: L('لا اتصال بالخادم', 'No connection to server'), too_many_accounts: L('حسابات كثيرة، حاول لاحقاً', 'Too many accounts, try later'), expired: L('انتهت المهلة', 'Expired'),
+  offline: L('لا اتصال بالخادم', 'No connection to server'), too_many_accounts: L('حسابات كثيرة، حاول لاحقاً', 'Too many accounts, try later'), expired: L('انتهت المهلة', 'Expired'), maintenance: L('الخادم في الصيانة مؤقتاً', 'Server under maintenance'),
 }[code] || L('تعذر تنفيذ الطلب', 'Request failed'));
 
 export function useNet() {
@@ -26,11 +26,15 @@ export default function Online({ s, go }) {
   useNet();
   const [tab, setTab] = useState('play'), [msg, setMsg] = useState(''), [name, setName] = useState(s.name || ''), [code, setCode] = useState(''), [token, setToken] = useState('');
   const [wait, setWait] = useState(null), [friends, setFriends] = useState([]), [friend, setFriend] = useState(''), [game, setGame] = useState('8ball');
-  const [board, setBoard] = useState([]), [boardGame, setBoardGame] = useState('billiards'), [sure, setSure] = useState(false), [shown, setShown] = useState(false);
+  const [board, setBoard] = useState([]), [boardGame, setBoardGame] = useState('billiards'), [sure, setSure] = useState(false), [shown, setShown] = useState(false), [announce, setAnnounce] = useState('');
   const run = (p) => { setMsg(''); return p.catch((e) => { setMsg(errorText(e.message)); setWait(null); }); };
   const me = net.me;
   useEffect(() => net.on('friends', (m) => setFriends(m.list)), []);
   useEffect(() => { if (me) net.refresh().catch(() => {}); }, []);
+  useEffect(() => {
+    const base = (net.url || '').replace(/^ws/, 'http').replace(/\/ws$/, '');
+    if (base) fetch(`${base}/settings`).then((r) => r.json()).then((j) => setAnnounce(j.announcement || '')).catch(() => {});
+  }, [net.url]);
   useEffect(() => {
     if (!me) return;
     if (tab === 'friends') run(net.request('friends').then((r) => setFriends(r.list)));
@@ -56,6 +60,7 @@ export default function Online({ s, go }) {
   );
   else body = (
     <>
+      {announce && <p className="announce" role="status">📢 {announce}</p>}
       <div className="tabs">{[['play', L('العب', 'Play')], ['friends', L('الأصدقاء', 'Friends')], ['board', L('الترتيب', 'Ranking')], ['account', L('حسابي', 'Account')]].map(([id, t]) => <button key={id} className={tab === id ? 'on' : ''} onClick={() => { setTab(id); setMsg(''); }}>{t}</button>)}</div>
       {msg && <p className="err" role="alert">{msg}</p>}
       {tab === 'play' && (

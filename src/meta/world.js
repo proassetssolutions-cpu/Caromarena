@@ -15,6 +15,15 @@ export const ROOMS = [
   { id: 'iranian', name: T('الصالة الإيرانية التراثية', 'Iranian Heritage Hall'), a: '#123a34', b: '#04120f', light: '#ffe6b8', kind: 'tile', wall: '#1f6f5a', floor: '#0e2a26' },
   { id: 'kurdish', name: T('الصالة الكردية التقليدية', 'Kurdish Traditional Hall'), a: '#3a1420', b: '#100509', light: '#ffd9a0', kind: 'carpet', wall: '#5a1a26', floor: '#6a1520', rug: ['#8a1422', '#e2a52e'], hang: 40 },
 ];
+/* أنظمة الإضاءة الخمسة: لون الضوء الرئيسي وشدة الإضاءة المحيطة واللمسات الملونة والتعريض */
+export const LIGHTINGS = [
+  { id: 'warm', name: T('دافئة كلاسيكية', 'Classic Warm'), exposure: 1.02, dir: '#ffe9c8', dirI: 1.7, hemiSky: '#fff3df', hemiI: 0.55, accA: '#ffd9a0', accB: '#b9a0ff', accI: 1, env: 1 },
+  { id: 'day', name: T('نهارية ساطعة', 'Bright Daylight'), exposure: 1.16, dir: '#ffffff', dirI: 2.2, hemiSky: '#eaf4ff', hemiI: 0.85, accA: '#ffffff', accB: '#cfe4ff', accI: 0.7, env: 1.25 },
+  { id: 'night', name: T('ليلية هادئة', 'Calm Night'), exposure: 0.82, dir: '#bcd0ff', dirI: 0.95, hemiSky: '#8fa3cc', hemiI: 0.32, accA: '#ffd9a0', accB: '#88a0d8', accI: 0.55, env: 0.5 },
+  { id: 'neon', name: T('نيون كهربائية', 'Electric Neon'), exposure: 1.05, dir: '#d9b8ff', dirI: 1.25, hemiSky: '#b9a0ff', hemiI: 0.4, accA: '#ff5ae0', accB: '#3ae0ff', accI: 1.5, env: 0.9 },
+  { id: 'spot', name: T('أضواء البطولات', 'Tournament Spotlights'), exposure: 1.12, dir: '#ffe2ae', dirI: 2.4, hemiSky: '#fff3df', hemiI: 0.35, accA: '#ffd9a0', accB: '#ffb37a', accI: 1.2, env: 0.7 },
+];
+export const lightingById = (id) => LIGHTINGS.find((l) => l.id === id) || LIGHTINGS[0];
 export const roomById = (id) => ROOMS.find((r) => r.id === id) || ROOMS[0];
 export const hallOf = (region) => ROOMS.find((r) => r.id === region) || ROOMS[1];
 

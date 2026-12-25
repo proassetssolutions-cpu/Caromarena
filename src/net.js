@@ -30,6 +30,7 @@ export const net = {
       this.retry = 0; this.setStatus('open');
       this.ping = setInterval(() => this.request('ping').catch(() => {}), 20000);
       if (this.token()) await this.login(this.token()).catch(() => {});
+      this.syncGrants().catch(() => {});
     };
     ws.onmessage = (e) => {
       let m; try { m = JSON.parse(e.data); } catch { return; }
@@ -59,8 +60,17 @@ export const net = {
     });
   },
   setMe(me) { this.me = me; this.emit('me', me); },
-  async register(name, avatar) { const r = await this.request('register', { name, avatar }); write({ ...read(), [this.url]: r.token }); this.setMe(r.me); },
-  async login(token) { const r = await this.request('login', { token }); write({ ...read(), [this.url]: token }); this.setMe(r.me); },
+  async register(name, avatar) { const r = await this.request('register', { name, avatar }); write({ ...read(), [this.url]: r.token }); this.setMe(r.me); this.syncGrants().catch(() => {}); },
+  async login(token) { const r = await this.request('login', { token }); write({ ...read(), [this.url]: token }); this.setMe(r.me); this.syncGrants().catch(() => {}); },
   async refresh() { if (this.me) this.setMe((await this.request('me')).me); },
+  /* جلب منح المالك المعلّقة لهذا اللاعب (تُطبَّق في الحفظ مرة واحدة) */
+  async syncGrants(after = 0) {
+    if (!this.me || !this.token()) return;
+    const base = this.url.replace(/^ws/, 'http').replace(/\/ws$/, '');
+    const r = await fetch(`${base}/admin/api/grants?user=${this.me.id}&after=${after | 0}`, { headers: { 'x-player-token': this.token() } });
+    if (!r.ok) return;
+    const { grants } = await r.json();
+    if (grants?.length) this.emit('grants', grants);
+  },
   forget() { const all = read(); delete all[this.url]; write(all); this.me = null; this.emit('me', null); },
 };

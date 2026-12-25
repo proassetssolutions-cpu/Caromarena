@@ -4,6 +4,7 @@ import { buildGiantBoard, tex } from './giant.js';
 import { buildRoom } from './room.js';
 import { CameraRig, clamp } from './camera.js';
 import { TABLES } from '../engine/physics.js';
+import { qOf } from './quality.js';
 
 /* لون القُرص في كل نمط ومادته: لكل نمط ملمسه */
 export function giantDiscTexture(b, L, style) {
@@ -45,12 +46,13 @@ export function setupGiant(view, giant) {
   view.giant = giant;
   const T = (view.T = TABLES[giant.id]);
   view.unit = T.R * 0.9;
-  const light = new THREE.DirectionalLight(view.look.arena.light, 1.7), u = view.unit;
-  light.position.set(-10 * u, 40 * u, 9 * u); light.castShadow = true;
-  const sh = light.shadow, m = Math.max(T.W, T.H) * 0.72; sh.mapSize.setScalar(view.quality === 'high' || view.quality === 'ultra' ? 2048 : 1024); sh.radius = 3; sh.bias = -0.0005; sh.normalBias = 0.05 * u;
+  const lamp = view.lamp || { dir: view.look.arena.light, dirI: 1.7, hemiSky: '#fff3df', hemiI: 0.5, accA: '#ffd9a0', accB: '#b9a0ff', accI: 1 }, qq = qOf(view.quality), u = view.unit;
+  const light = new THREE.DirectionalLight(lamp.dir, lamp.dirI);
+  light.position.set(-10 * u, 40 * u, 9 * u); light.castShadow = qq.shadow > 0;
+  const sh = light.shadow, m = Math.max(T.W, T.H) * 0.72; sh.mapSize.setScalar(Math.max(256, qq.shadow)); sh.radius = qq.radius; sh.bias = -0.0005; sh.normalBias = 0.05 * u;
   Object.assign(sh.camera, { left: -m, right: m, top: m, bottom: -m, near: 1, far: 200 * u });
-  view.scene.add(light, new THREE.HemisphereLight('#fff3df', view.look.arena.a, 0.5)); view.keyLight = light;
-  for (const [x, c] of [[-12, '#ffd9a0'], [12, '#b9a0ff']]) { const p = new THREE.PointLight(c, 120 * u * u, 0, 2); p.position.set(x * u, 18 * u, -9 * u); view.scene.add(p); }
+  view.scene.add(light, new THREE.HemisphereLight(lamp.hemiSky, view.look.arena.a, lamp.hemiI)); view.keyLight = light;
+  for (const [x, c] of [[-12, lamp.accA], [12, lamp.accB]]) { const p = new THREE.PointLight(c, 120 * u * u * lamp.accI, 0, 2); p.position.set(x * u, 18 * u, -9 * u); view.scene.add(p); }
   const [hx, hz, top] = buildGiantBoard(view, T, giant.look, giant.style);
   view.outer = [hx, hz, top];
   return true;

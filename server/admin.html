@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>لوحة تحكم المالك — ULTIMATE CARROM WORLD</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, 'Segoe UI', Tahoma, sans-serif; background: #0d0820; color: #f3ead2; }
+  header { padding: 18px 24px; background: linear-gradient(180deg,#2a1650,#150a30); border-bottom: 2px solid #c99a46; display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
+  h1 { margin: 0; font-size: 24px; color: #ffd76a; font-family: Georgia, serif; }
+  h2 { font-size: 18px; color: #ffd76a; margin: 0 0 10px; }
+  main { padding: 18px 24px 40px; max-width: 1200px; margin: 0 auto; }
+  .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+  .cards { display: flex; flex-wrap: wrap; gap: 12px; margin: 14px 0 22px; }
+  .card { background: #1c1238; border: 1px solid #c99a46; border-radius: 14px; padding: 12px 18px; min-width: 140px; }
+  .card b { display: block; font-size: 26px; color: #ffe9b0; }
+  .card span { color: #b9aee4; font-size: 13px; }
+  input, select, textarea, button { font: inherit; border-radius: 10px; border: 1px solid #5a4aa0; background: #241650; color: #f3ead2; padding: 8px 12px; }
+  button { cursor: pointer; background: linear-gradient(#ffe58a,#e8a01a); color: #3a1a00; border-color: #c98a1c; font-weight: 700; }
+  button.ghost { background: #241650; color: #ffd76a; }
+  button.danger { background: linear-gradient(#ff8a8a,#c81f2c); color: #fff; border-color: #8a1420; }
+  table { width: 100%; border-collapse: collapse; background: #170f36; border-radius: 12px; overflow: hidden; }
+  th, td { padding: 8px 10px; border-bottom: 1px solid #2e2168; text-align: right; font-size: 14px; }
+  th { background: #241650; color: #ffd76a; }
+  section { background: #170f36; border: 1px solid #2e2168; border-radius: 16px; padding: 16px; margin: 16px 0; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(240px,1fr)); gap: 14px; }
+  .grid .box { background: #1c1238; border: 1px solid #3a2a78; border-radius: 12px; padding: 12px; }
+  label { display: block; font-size: 13px; color: #b9aee4; margin: 8px 0 4px; }
+  .box input, .box select, .box textarea { width: 100%; }
+  .msg { min-height: 22px; color: #8fd8ff; margin: 10px 0; }
+  .err { color: #ff8a8a; }
+  .banned { color: #ff8a8a; font-weight: 700; }
+  .ok { color: #7dff9a; font-weight: 700; }
+  .muted { color: #9a8fc0; font-size: 13px; }
+  textarea { width: 100%; min-height: 54px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>♛ لوحة تحكم المالك — ULTIMATE CARROM WORLD</h1>
+  <span class="row" style="margin-inline-start:auto">
+    <input id="token" type="password" placeholder="رمز المالك السري (UCB_ADMIN_TOKEN)" size="34">
+    <button id="login">دخول</button>
+  </span>
+</header>
+<main id="app" hidden>
+  <div class="cards" id="stats"></div>
+  <div class="msg" id="msg"></div>
+
+  <section>
+    <h2>اللاعبون</h2>
+    <div class="row">
+      <input id="q" placeholder="بحث بالاسم…" size="28">
+      <button id="search" class="ghost">بحث</button>
+      <button id="refresh" class="ghost">تحديث</button>
+    </div>
+    <div style="overflow:auto;margin-top:12px">
+      <table><thead><tr><th>#</th><th>الاسم</th><th>الحالة</th><th>التصنيفات (لعبة: نقاط/مباريات)</th><th>منح</th><th>إجراء</th></tr></thead>
+      <tbody id="users"></tbody></table>
+    </div>
+  </section>
+
+  <section id="detail" hidden>
+    <h2>إدارة اللاعب: <span id="dname"></span> <span class="muted" id="did"></span></h2>
+    <div class="grid">
+      <div class="box">
+        <h2>الحالة</h2>
+        <p id="dstatus"></p>
+        <button id="banBtn" class="danger">حظر اللاعب</button>
+        <button id="unbanBtn" class="ghost">رفع الحظر</button>
+      </div>
+      <div class="box">
+        <h2>النقاط (التصنيف)</h2>
+        <label>اللعبة</label>
+        <select id="rGame"><option value="carrom">الكيرم الكلاسيكي</option><option value="billiards" selected>البلياردو</option><option value="pakistani">الباكستاني</option><option value="iranian">الإيراني</option><option value="kurdish">الكردي</option></select>
+        <label>إضافة / خصم (±)</label><input id="rDelta" type="number" placeholder="مثال: 150">
+        <label>أو تعيين قيمة مباشرة</label><input id="rSet" type="number" placeholder="مثال: 1500">
+        <p><button id="rApply">تطبيق التصنيف</button></p>
+      </div>
+      <div class="box">
+        <h2>هدية: عملات وجواهر وخبرة</h2>
+        <label>عملات (±)</label><input id="wCoins" type="number" placeholder="0">
+        <label>جواهر (±)</label><input id="wGems" type="number" placeholder="0">
+        <label>خبرة (±)</label><input id="wXp" type="number" placeholder="0">
+        <p><button id="wApply">إرسال الهدية</button></p>
+        <p class="muted">تصل اللاعب عند تسجيل دخوله أو فتح اللعب الأونلاين.</p>
+      </div>
+      <div class="box">
+        <h2>فتح مستويات المراحل</h2>
+        <label>التبويب</label>
+        <select id="uTab"><option value="both">الاثنان</option><option value="carrom">الكيرم</option><option value="pool">البلياردو</option></select>
+        <label>افتح حتى المستوى رقم</label><input id="uN" type="number" min="1" max="200" placeholder="50">
+        <p><button id="uApply">فتح المستويات</button></p>
+      </div>
+      <div class="box">
+        <h2>إهداء قطعة من المتجر</h2>
+        <label>النوع</label>
+        <select id="iKind">
+          <option value="cue">عصا بلياردو (cue)</option><option value="striker">مضرب كيرم (str)</option><option value="ptable">طاولة (pt)</option><option value="board">لوح (bd)</option><option value="balls">كرات (bl)</option><option value="coins">أقراص (cn)</option><option value="effect">أثر ضربة (fx)</option><option value="winfx">أثر فوز (wf)</option><option value="avatar">صورة (av)</option><option value="frame">إطار (fr)</option>
+        </select>
+        <label>المعرّف (مثال cue12)</label><input id="iId" placeholder="cue12">
+        <p><button id="iApply">إهداء القطعة</button></p>
+      </div>
+      <div class="box">
+        <h2>إعادة محاولات بطولة</h2>
+        <label>معرّف البطولة (daily / weekly / world / champs / cup_pakistani…)</label><input id="cCup" placeholder="weekly">
+        <p><button id="cApply">إعادة تعيين البطولة</button></p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>إعدادات اللعبة العامة</h2>
+    <label>إعلان يظهر للاعبين في شاشة الأونلاين</label>
+    <textarea id="announce" maxlength="200" placeholder="مثال: بطولة نهاية الأسبوع تبدأ الجمعة!"></textarea>
+    <label><input type="checkbox" id="maint" style="width:auto"> وضع الصيانة (يمنع بدء مباريات الأونلاين)</label>
+    <p><button id="saveSettings">حفظ الإعدادات</button></p>
+  </section>
+
+  <div class="grid">
+    <section><h2>آخر البلاغات</h2><div id="reports" class="muted">—</div></section>
+    <section><h2>آخر المباريات</h2><div id="matches" class="muted">—</div></section>
+  </div>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+let token = sessionStorage.getItem('ucb.admin') || '', userId = null;
+const msg = (t, err) => { $('msg').textContent = t; $('msg').className = 'msg' + (err ? ' err' : ''); };
+async function api(path, opts = {}) {
+  const r = await fetch(path, { ...opts, headers: { 'content-type': 'application/json', 'x-admin-token': token, ...(opts.headers || {}) } });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || ('HTTP ' + r.status));
+  return j;
+}
+const post = (path, body) => api(path, { method: 'POST', body: JSON.stringify(body) });
+async function loadAll() {
+  const st = await api('/admin/api/status');
+  $('stats').innerHTML = [['اللاعبون', st.users], ['متصلون الآن', st.online], ['مباريات جارية', st.liveMatches], ['مباريات منتهية', st.matchesDone], ['محظورون', st.banned], ['بلاغات', st.reports], ['منح مرسلة', st.grants]]
+    .map(([a, b]) => `<div class="card"><b>${b}</b><span>${a}</span></div>`).join('');
+  const { users } = await api('/admin/api/users?limit=100');
+  $('users').innerHTML = users.map((u) => `<tr>
+    <td>${u.id}</td><td>${u.name}</td>
+    <td>${u.banned ? '<span class="banned">محظور</span>' : '<span class="ok">نشط</span>'}</td>
+    <td>${Object.entries(u.ratings || {}).map(([g, r]) => `${g}: ${r.rating} (${r.games} لعبة)`).join(' · ') || '—'}</td>
+    <td>${u.grants ?? ''}</td>
+    <td><button class="ghost" onclick="openUser(${u.id})">إدارة</button></td></tr>`).join('') || '<tr><td colspan="6">لا لاعبين</td></tr>';
+  const s = await api('/admin/api/settings');
+  $('announce').value = s.announcement || ''; $('maint').checked = !!s.maintenance;
+  const rep = await api('/admin/api/reports');
+  $('reports').innerHTML = rep.reports.map((r) => `#${r.id} ضد ${r.target_name || r.target} — ${r.reason} (${new Date(r.created).toLocaleString('ar')})`).join('<br>') || 'لا بلاغات';
+  const m = await api('/admin/api/matches');
+  $('matches').innerHTML = m.matches.map((x) => `${x.game} #${x.id.slice(0, 6)} — ${x.status}${x.winner != null ? ' فائز مقعد ' + x.winner : ''}`).join('<br>') || 'لا مباريات';
+}
+window.openUser = async (id) => {
+  const { user } = await api('/admin/api/users/' + id);
+  userId = id;
+  $('detail').hidden = false;
+  $('dname').textContent = user.name; $('did').textContent = '# ' + user.id;
+  $('dstatus').innerHTML = user.banned ? '<span class="banned">محظور حالياً</span>' : '<span class="ok">نشط</span>';
+  $('detail').scrollIntoView({ behavior: 'smooth' });
+};
+$('login').onclick = async () => {
+  token = $('token').value.trim();
+  if (!token) return msg('أدخل رمز المالك', true);
+  try { sessionStorage.setItem('ucb.admin', token); await loadAll(); $('app').hidden = false; msg('تم الدخول إلى لوحة المالك'); }
+  catch (e) { msg('رمز غير صحيح أو اللوحة غير مهيأة في الخادم (' + e.message + ')', true); }
+};
+if (token) { $('token').value = token; $('login').click(); }
+$('search').onclick = async () => { const { users } = await api('/admin/api/users?q=' + encodeURIComponent($('q').value.trim())); $('users').innerHTML = users.map((u) => `<tr><td>${u.id}</td><td>${u.name}</td><td>${u.banned ? '<span class="banned">محظور</span>' : '<span class="ok">نشط</span>'}</td><td>${Object.entries(u.ratings || {}).map(([g, r]) => `${g}: ${r.rating}`).join(' · ') || '—'}</td><td></td><td><button class="ghost" onclick="openUser(${u.id})">إدارة</button></td></tr>`).join(''); };
+$('refresh').onclick = () => loadAll().catch((e) => msg(e.message, true));
+$('banBtn').onclick = async () => { await post(`/admin/api/users/${userId}/ban`, { banned: true }); msg('تم الحظر وفصل اللاعب فوراً'); loadAll(); openUser(userId); };
+$('unbanBtn').onclick = async () => { await post(`/admin/api/users/${userId}/ban`, { banned: false }); msg('تم رفع الحظر'); loadAll(); openUser(userId); };
+$('rApply').onclick = async () => { const b = { game: $('rGame').value }; if ($('rDelta').value) b.delta = +$('rDelta').value; if ($('rSet').value) b.set = +$('rSet').value; const r = await post(`/admin/api/users/${userId}/rating`, b); msg('التصنيف الجديد: ' + r.rating); loadAll(); };
+$('wApply').onclick = async () => { await post(`/admin/api/users/${userId}/grant`, { type: 'wallet', coins: +$('wCoins').value || 0, gems: +$('wGems').value || 0, xp: +$('wXp').value || 0 }); msg('تم إرسال الهدية وستصل اللاعب عند دخوله'); loadAll(); };
+$('uApply').onclick = async () => { await post(`/admin/api/users/${userId}/grant`, { type: 'unlock', tab: $('uTab').value, n: +$('uN').value || 1 }); msg('تم فتح المستويات المطلوبة للاعب'); };
+$('iApply').onclick = async () => { await post(`/admin/api/users/${userId}/grant`, { type: 'item', kind: $('iKind').value, item: $('iId').value.trim() }); msg('تم إهداء القطعة'); };
+$('cApply').onclick = async () => { await post(`/admin/api/users/${userId}/grant`, { type: 'cupReset', cup: $('cCup').value.trim() }); msg('تمت إعادة تعيين البطولة'); };
+$('saveSettings').onclick = async () => { await post('/admin/api/settings', { announcement: $('announce').value, maintenance: $('maint').checked }); msg('تم حفظ الإعدادات'); };
+</script>
+</body>
+</html>

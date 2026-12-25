@@ -8,6 +8,7 @@ import * as S from '../meta/save.js';
 import { SHOP, STATS, RARITY, byId, CUES, STRIKERS } from '../meta/catalog.js';
 import { ballTexture } from '../three/view.js';
 import { sfx } from '../audio.js';
+import { LIGHTINGS } from '../meta/world.js';
 
 const balls = {};
 const ballImg = (n, mode) => (balls[n + mode] ||= ballTexture(n, mode).image.toDataURL());
@@ -141,6 +142,7 @@ export function SettingsPanel({ s, set, onClose, go = () => {} }) {
       <h2 className="ribbon">{L('الإعدادات', 'Settings')}</h2>
       {[['music', '🎵', 'الموسيقى', 'Music'], ['sfx', '🔊', 'المؤثرات', 'Effects']].map(([k, i, ar, en]) => <label key={k} className="slider"><span>{i} {L(ar, en)}</span><input type="range" min="0" max="1" step="0.05" dir="ltr" value={o[k]} aria-label={L(ar, en)} onChange={(e) => put(k, +e.target.value)} /></label>)}
       <label className="slider"><span>🖼 {L('الرسوميات', 'Graphics')}</span><select value={o.quality} onChange={(e) => put('quality', e.target.value)}><option value="low">{L('منخفضة (أسرع، أقل استهلاكاً للبطارية)', 'Low (fastest, least battery)')}</option><option value="medium">{L('متوسطة', 'Medium')}</option><option value="high">{L('عالية', 'High')}</option><option value="ultra">{L('فائقة', 'Ultra')}</option></select></label>
+      <label className="slider"><span>💡 {L('الإضاءة', 'Lighting')}</span><select value={o.lighting || 'warm'} aria-label={L('الإضاءة', 'Lighting')} onChange={(e) => put('lighting', e.target.value)}>{LIGHTINGS.map((l) => <option key={l.id} value={l.id}>{L(l.name.ar, l.name.en)}</option>)}</select></label>
       <label className="slider"><span>🎥 {L('الكاميرا عند بدء المباراة', 'Camera at match start')}</span><select value={o.cam || 'auto'} aria-label={L('الكاميرا عند بدء المباراة', 'Camera at match start')} onChange={(e) => put('cam', e.target.value)}><option value="auto">{L('تلقائي: منظور الجلوس في الأنماط الإقليمية', 'Auto: seated view for regional modes')}</option><option value="seated">{L('منظور الجلوس دائماً', 'Always seated')}</option><option value="angle">{L('مائلة دائماً', 'Always angled')}</option></select></label>
       <label className="slider"><span>🖐 {L('حساسية الكاميرا', 'Camera sensitivity')}</span><input type="range" min="0.4" max="2" step="0.1" dir="ltr" value={o.camSens ?? 1} aria-label={L('حساسية الكاميرا', 'Camera sensitivity')} onChange={(e) => put('camSens', +e.target.value)} /></label>
       <label className="slider"><span>✨ {L('مساعدة التصويب (خط المسار)', 'Aiming help (trajectory line)')}</span><input type="checkbox" checked={o.assist !== false} aria-label={L('مساعدة التصويب', 'Aiming help')} onChange={(e) => put('assist', e.target.checked)} /></label>

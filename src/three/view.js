@@ -3,6 +3,8 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { TABLES } from '../engine/physics.js';
 import { setupGiant, addRoom, applyRig, giantDiscTexture, CameraRig } from './giantview.js';
+import { qOf } from './quality.js';
+import { lightingById } from '../meta/world.js';
 
 const tex = (w, h, draw) => {
   const c = document.createElement('canvas'); c.width = w; c.height = h;
@@ -67,26 +69,27 @@ const roundRect = (path, w, h, r) => {
 };
 
 export class View {
-  constructor(canvas, { game, look, quality = 'high', giant = null, room = null, opponent = null }) {
+  constructor(canvas, { game, look, quality = 'high', lighting = 'warm', giant = null, room = null, opponent = null }) {
+    this.q = qOf(quality); this.lamp = lightingById(lighting);
     this.game = game; this.giant = giant; this.carrom = game === 'carrom' || !!giant; this.T = TABLES[giant ? giant.id : this.carrom ? 'carrom' : 'pool']; this.look = look; this.quality = quality;
     this.rig = new CameraRig(); this.roomCfg = room; this.opponent = opponent; this.intro = giant ? 0.7 : room ? 1 : 0; this.introLen = this.intro; // افتتاح سينمائي قصير
-    const R = (this.renderer = new THREE.WebGLRenderer({ canvas, antialias: quality !== 'low', alpha: true, powerPreference: 'high-performance', preserveDrawingBuffer: !!import.meta.env.VITE_E2E }));
-    R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.02;
-    R.shadowMap.enabled = quality !== 'low'; R.shadowMap.type = THREE.PCFSoftShadowMap;
+    const R = (this.renderer = new THREE.WebGLRenderer({ canvas, antialias: this.q.aa, alpha: true, powerPreference: 'high-performance', preserveDrawingBuffer: !!import.meta.env.VITE_E2E }));
+    R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = this.lamp.exposure;
+    R.shadowMap.enabled = this.q.shadow > 0; R.shadowMap.type = THREE.PCFSoftShadowMap;
     this.scene = new THREE.Scene();
     const pm = new THREE.PMREMGenerator(R);
     this.scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; pm.dispose();
-    this.scene.environmentIntensity = 0.5;
+    this.scene.environmentIntensity = 0.5 * this.lamp.env * (this.q.env / 0.65);
     this.camera = new THREE.PerspectiveCamera(36, 1, 1, 3000);
     this.unit = this.carrom ? 1 : 3; // مقياس الإضاءة والكاميرا
     const u = this.unit;
-    const light = new THREE.DirectionalLight(look.arena.light, 1.7);
-    light.position.set(-30 * u, 90 * u, 25 * u); light.castShadow = true;
-    const sh = light.shadow; sh.mapSize.setScalar(quality === 'high' ? 2048 : 1024); sh.radius = 3; sh.bias = -0.0005; sh.normalBias = 0.3;
+    const light = new THREE.DirectionalLight(this.lamp.dir, this.lamp.dirI);
+    light.position.set(-30 * u, 90 * u, 25 * u); light.castShadow = this.q.shadow > 0;
+    const sh = light.shadow; sh.mapSize.setScalar(Math.max(256, this.q.shadow)); sh.radius = this.q.radius; sh.bias = -0.0005; sh.normalBias = 0.3;
     Object.assign(sh.camera, { left: -55 * u, right: 55 * u, top: 50 * u, bottom: -50 * u, near: 10, far: 200 * u });
     if (!setupGiant(this, giant)) {
-      this.scene.add(light, new THREE.HemisphereLight('#fff3df', look.arena.a, 0.55));
-      for (const [x, c] of [[-40, '#ffd9a0'], [40, '#b9a0ff']]) { const p = new THREE.PointLight(c, 900 * u * u, 0, 2); p.position.set(x * u, 40 * u, -30 * u); this.scene.add(p); }
+      this.scene.add(light, new THREE.HemisphereLight(this.lamp.hemiSky, look.arena.a, this.lamp.hemiI));
+      for (const [x, c] of [[-40, this.lamp.accA], [40, this.lamp.accB]]) { const p = new THREE.PointLight(c, 900 * u * u * this.lamp.accI, 0, 2); p.position.set(x * u, 40 * u, -30 * u); this.scene.add(p); }
       this.carrom ? this.buildBoard() : this.buildTable();
     }
     this.meshes = new Map(); this.drops = []; this.sparks = []; this.trail = [];
@@ -206,16 +209,19 @@ export class View {
       const color = s ? L.striker.main : L.coins[b.kind], ring = s ? L.striker.ring : b.kind === 'w' ? '#b58b58' : '#e2c07a';
       let top = std({ map: discTexture(color, ring, s ? L.striker.points : 0), roughness: 0.25, metalness: s ? 0.25 : 0.05 }), side = std({ color, roughness: 0.3, metalness: s ? 0.4 : 0.05 });
       if (this.giant) {
-        // قطع كل نمط بمقاسها ومادتها: حجر مصقول، خشب، عاج، معدن للمضرب
-        const gl = this.giant.look, st = this.giant.style, col = s ? gl.stri : gl[b.kind], metal = false;
-        top = std({ map: giantDiscTexture(b, gl, st), roughness: st === 'wood' ? 0.5 : 0.36, metalness: 0 });
-        side = std({ color: col, roughness: st === 'wood' ? 0.5 : 0.36, metalness: 0 });
+        // خامات واقعية لكل نمط: حجر مصقول بطبقة لامعة، خشب مورّش، عاج شبه مطفي؛ المضرب أشد انعكاساً
+        const gl = this.giant.look, st = this.giant.style, col = s ? gl.stri : gl[b.kind];
+        const phys = st === 'marble' ? { roughness: s ? 0.22 : 0.28, clearcoat: 0.85, clearcoatRoughness: 0.22, envMapIntensity: s ? 1.25 : 1.0 }
+          : st === 'wood' ? { roughness: s ? 0.38 : 0.46, clearcoat: 0.3, clearcoatRoughness: 0.4, envMapIntensity: 0.65 }
+          : { roughness: s ? 0.3 : 0.55, clearcoat: s ? 0.5 : 0.15, clearcoatRoughness: 0.35, envMapIntensity: s ? 1.1 : 0.7 };
+        top = new THREE.MeshPhysicalMaterial({ map: giantDiscTexture(b, gl, st), ...phys, metalness: s ? 0.3 : 0.02 });
+        side = new THREE.MeshPhysicalMaterial({ color: col, ...phys, metalness: s ? 0.3 : 0.02 });
       }
-      m = new THREE.Mesh(new THREE.CylinderGeometry(b.r, b.r, h, this.giant ? 48 : 40), [side, top, side]);
+      m = new THREE.Mesh(new THREE.CylinderGeometry(b.r, b.r, h, this.giant ? this.q.seg + 16 : this.q.seg), [side, top, side]);
       m.userData.h = h / 2 + 0.06;
     } else {
       const mode = L.balls.tint;
-      m = new THREE.Mesh(new THREE.SphereGeometry(b.r, this.quality === 'low' ? 20 : 40, this.quality === 'low' ? 14 : 28), new THREE.MeshPhysicalMaterial({ map: ballTexture(b.id, mode), roughness: mode === 'metal' ? 0.18 : 0.12, metalness: mode === 'metal' ? 0.65 : 0, clearcoat: 1, clearcoatRoughness: 0.08, emissive: mode === 'neon' ? '#222222' : '#000000' }));
+      m = new THREE.Mesh(new THREE.SphereGeometry(b.r, this.q.seg, Math.max(10, Math.round(this.q.seg * 0.7))), new THREE.MeshPhysicalMaterial({ map: ballTexture(b.id, mode), roughness: mode === 'metal' ? 0.18 : 0.12, metalness: mode === 'metal' ? 0.65 : 0, clearcoat: 1, clearcoatRoughness: 0.08, envMapIntensity: 1.1, emissive: mode === 'neon' ? '#222222' : '#000000' }));
       m.rotation.set(0.4 * (b.id % 5), b.id, 0.3 * (b.id % 3));
       m.userData.h = b.r;
     }
@@ -321,7 +327,7 @@ export class View {
     const wall = Math.max(0, Math.min(wx, wy));
     if (wall < best) { best = wall; hit = null; }
     if (this.giant) { const ex = from[0] + dx * best, ey = from[1] + dy * best, p = T.pockets.find((q) => (q.x - ex) ** 2 + (q.y - ey) ** 2 < q.r * q.r); if (p) best = Math.hypot(p.x - from[0], p.y - from[1]); }
-    const max = fx.aim * (this.carrom ? 0.45 : 1), len = Math.min(best, max);
+    const max = fx.aim * (this.giant ? Math.max(T.W, T.H) / 34 : this.carrom ? 0.45 : 1), len = Math.min(best, max);
     this.segment(this.lines[0], from[0] + dx * r, from[1] + dy * r, from[0] + dx * Math.max(r, len), from[1] + dy * Math.max(r, len));
     const gx = from[0] + dx * best, gy = from[1] + dy * best;
     this.ghost.visible = best <= max; this.ghost.position.set(gx, this.carrom ? gh : T.R, gy);
@@ -345,7 +351,7 @@ export class View {
   resize(w, h) {
     // الواجهة كلها مكبّرة أو مصغّرة، فنضبط دقة الرسم على الحجم الفعلي على الشاشة
     const scale = this.renderer.domElement.parentElement.getBoundingClientRect().width / w || 1, q = this.quality;
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio || 1, q === 'high' ? 2 : q === 'medium' ? 1.5 : 1) * scale);
+    this.renderer.setPixelRatio(Math.min(devicePixelRatio || 1, this.q.dpr) * scale);
     this.w = w; this.h = h; this.renderer.setSize(w, h, false); this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); this.first = true; }
   /* يضبط بعد الكاميرا حتى تظهر الطاولة كاملة في المساحة بين أشرطة الواجهة */
   frame(pitch, yaw) {

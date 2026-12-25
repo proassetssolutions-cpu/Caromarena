@@ -63,6 +63,7 @@ export default function App() {
         }));
       }),
       net.on('invite', (e) => setInvite(e)),
+      net.on('grants', (gs) => { const cur = S.load(); const n = S.applyGrants(cur, gs); if (n.grantSeen !== (cur.grantSeen || 0)) set(n); }),
     ];
     return () => off.forEach((f) => f());
   }, []);
@@ -186,7 +187,7 @@ export default function App() {
   const fx = S.effects(S.gear(s, isCarrom(match?.game) ? 'striker' : 'cue'));
   let body;
   const props = { s, go, set };
-  if (match) body = <Game key={match.key} cfg={match} look={lookFor(match.arena)} room={roomFor(match)} prefs={s.settings} fx={match.online ? { power: 1, aim: 60, spin: 1, accuracy: 9, control: 8 } : fx} quality={s.settings.quality} winGlyphs={C.byId(C.WINFX, s.use.winfx).glyph} onExit={exit} onSfxSettings={() => setSettings(true)} onEnd={(res) => { match.done = true; return finish(match, res); }} />;
+  if (match) body = <Game key={match.key} cfg={match} look={lookFor(match.arena)} room={roomFor(match)} prefs={s.settings} fx={match.online ? { power: 1, aim: 60, spin: 1, accuracy: 9, control: 8 } : fx} quality={s.settings.quality} lighting={s.settings.lighting || 'warm'} winGlyphs={C.byId(C.WINFX, s.use.winfx).glyph} onExit={exit} onSfxSettings={() => setSettings(true)} onEnd={(res) => { match.done = true; return finish(match, res); }} />;
   else if (screen.name === 'online' && server) body = <Online {...props} />;
   else if (screen.name === 'select' || screen.name === 'offline') body = <Select {...props} offline={screen.name === 'offline'} />;
   else if (screen.name === 'setup') body = <Setup key={screen.game + screen.opponent} {...props} game={screen.game} opponent={screen.opponent} onStart={startSetup} />;

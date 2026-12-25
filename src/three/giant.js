@@ -117,10 +117,37 @@ export function faceTexture(T, look, style) {
       void rect; void ly;
     } else if (T.ink === 'diamond') {
       // إيراني: ماسة في الوسط وخط رمي مزدوج على الضلعين الطويلين
+      /* ميدالية إيرانية نباتية وفق الصورة التصورية: بتلات حمراء حول نجمة، محاطة بحلقتين،
+         وتتكرر زخارف صغيرة عند الأركان؛ تبقى مبدئية حتى يصل مرجع موثوق */
+      const RED = '#a3221c', mr = R * 4.6;
       g.lineWidth = lw;
       const d = T.W / 2 - R * 1.6, dy = T.H / 2 - R * 1.6;
       g.beginPath(); g.moveTo(X(-d), Y(0)); g.lineTo(X(0), Y(-dy)); g.lineTo(X(d), Y(0)); g.lineTo(X(0), Y(dy)); g.closePath(); g.stroke();
       g.lineWidth = lw * 0.5; g.beginPath(); g.moveTo(X(-d + R * 0.7), Y(0)); g.lineTo(X(0), Y(-dy + R * 0.4)); g.lineTo(X(d - R * 0.7), Y(0)); g.lineTo(X(0), Y(dy - R * 0.4)); g.closePath(); g.stroke();
+      // حلقتا الميدالية
+      g.lineWidth = lw * 0.8; g.beginPath(); g.arc(X(0), Y(0), mr * k, 0, 7); g.stroke();
+      g.lineWidth = lw * 0.45; g.beginPath(); g.arc(X(0), Y(0), mr * 0.8 * k, 0, 7); g.stroke();
+      // ١٢ بتلة حمراء حول المركز
+      g.fillStyle = RED; g.globalAlpha = 0.9;
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * Math.PI * 2;
+        g.save(); g.translate(X(0), Y(0)); g.rotate(a);
+        g.beginPath(); g.ellipse(mr * 0.52 * k, 0, mr * 0.3 * k, mr * 0.13 * k, 0, 0, 7); g.fill();
+        g.restore();
+      }
+      g.globalAlpha = 1;
+      // نجمة ثمانية مركزية
+      g.fillStyle = RED; g.beginPath();
+      for (let i = 0; i <= 16; i++) { const a = (i / 8) * Math.PI - Math.PI / 2, rr = (i % 2 ? mr * 0.16 : mr * 0.3) * k; const px2 = X(0) + Math.cos(a) * rr, py2 = Y(0) + Math.sin(a) * rr; i ? g.lineTo(px2, py2) : g.moveTo(px2, py2); }
+      g.closePath(); g.fill();
+      g.fillStyle = look.ink; g.beginPath(); g.arc(X(0), Y(0), R * 0.22 * k, 0, 7); g.fill();
+      // زخارف أركان صغيرة: وريدات حمراء
+      for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+        const cxp = X(sx * (T.W / 2 - R * 2.6)), cyp = Y(sy * (T.H / 2 - R * 2.6));
+        g.fillStyle = RED; g.globalAlpha = 0.85;
+        for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; g.save(); g.translate(cxp, cyp); g.rotate(a); g.beginPath(); g.ellipse(R * 0.42 * k, 0, R * 0.26 * k, R * 0.11 * k, 0, 0, 7); g.fill(); g.restore(); }
+        g.globalAlpha = 1; g.fillStyle = look.ink; g.beginPath(); g.arc(cxp, cyp, R * 0.16 * k, 0, 7); g.fill();
+      }
       for (const s of [0, 1]) {
         const y = s ? -T.baseY : T.baseY;
         for (const o of [-1, 1]) { g.lineWidth = lw; g.beginPath(); g.moveTo(X(-T.baseX), Y(y + o * R * 0.42)); g.lineTo(X(T.baseX), Y(y + o * R * 0.42)); g.stroke(); }

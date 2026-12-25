@@ -13,7 +13,7 @@ export const fresh = () => ({
   upgrades: {}, login: { day: null, streak: 0 }, missions: { day: null, week: null, d: {}, w: {}, claimed: {} }, ach: {}, chest: { day: null }, cups: {},
   roomsOwned: ['royal', 'classic', 'pakistani', 'iranian', 'kurdish'], room: { carrom: null, pool: null, regional: null },
   regStats: {}, regWins: {}, cups: {},
-  settings: { lang: 'ar', music: 0.35, sfx: 0.8, quality: 'high', cam: 'auto', camSens: 1, assist: true, haptics: true, opponent: true },
+  settings: { lang: 'ar', music: 0.35, sfx: 0.8, quality: 'high', lighting: 'warm', cam: 'auto', camSens: 1, assist: true, haptics: true, opponent: true }, grantSeen: 0,
 });
 export function load() {
   let s = mem.v;
@@ -87,6 +87,22 @@ export const REG_RATING = (w, l) => 1000 + 32 * w - 18 * l;
 export function regResult(s, region, won, points) {
   const r = s.regStats[region] || { w: 0, l: 0, best: 0, games: 0 };
   return { ...s, regStats: { ...s.regStats, [region]: { w: r.w + (won ? 1 : 0), l: r.l + (won ? 0 : 1), games: r.games + 1, best: Math.max(r.best, won ? points || 0 : 0) } } };
+}
+/* منح لوحة المالك: تُطبَّق مرة واحدة لكل منحة (grantSeen) حتى لا تتكرر الهدية */
+export function applyGrants(s, grants) {
+  let n = { ...s, owned: Object.fromEntries(Object.entries(s.owned || {}).map(([k, v]) => [k, [...v]])), career: { carrom: { ...s.career?.carrom }, pool: { ...s.career?.pool } }, cups: { ...s.cups } };
+  let seen = s.grantSeen || 0;
+  for (const g of [...grants].sort((a, b) => a.id - b.id)) {
+    if (!g.id || g.id <= seen) continue;
+    seen = g.id;
+    const p = g.payload || {};
+    if (p.type === 'wallet') { n = reward(n, { coins: p.coins || 0, gems: p.gems || 0, xp: p.xp || 0 })[0]; n.coins = Math.max(0, n.coins); n.gems = Math.max(0, n.gems); }
+    else if (p.type === 'unlock') { for (const tab of p.tab === 'both' ? ['carrom', 'pool'] : [p.tab]) for (let i = 0; i < Math.min(200, p.n || 0); i++) n.career[tab][i] = Math.max(1, n.career[tab][i] || 0); }
+    else if (p.type === 'item' && Array.isArray(n.owned[p.kind]) && !n.owned[p.kind].includes(p.id)) n.owned[p.kind] = [...n.owned[p.kind], p.id];
+    else if (p.type === 'cupReset') delete n.cups[p.cup];
+  }
+  n.grantSeen = seen;
+  return n;
 }
 export const ACHIEVEMENTS = [
   ['first', '🥇', 'أول فوز', 'First Win', (s) => s.wins, 1, { coins: 1000 }], ['w25', '🏅', '٢٥ فوزاً', '25 Wins', (s) => s.wins, 25, { gems: 20 }], ['w100', '🏆', '١٠٠ فوز', '100 Wins', (s) => s.wins, 100, { gems: 80 }],
