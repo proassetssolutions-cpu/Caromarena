@@ -50,7 +50,7 @@ export function buildRoom(room, hx, hz, floorY, topY, unit, withOpponent, giant 
   const bulb = new THREE.MeshBasicMaterial({ color: room.kind === 'neon' ? '#c79bff' : room.light });
   const n = room.kind === 'arena' ? 1 : 3, minD = Math.min(hx, hz);
   for (let i = 0; i < n; i++) {
-    const x = n === 1 ? 0 : (i - 1) * hx * 0.55, zs = -minD * 0.8;
+    const x = n === 1 ? 0 : (i - 1) * hx * (giant ? 1.6 : 0.55), zs = -minD * (giant ? 1.5 : 0.8);
     const cord = new THREE.Mesh(new THREE.CylinderGeometry(unit * 0.12, unit * 0.12, H * 0.35, 6), gold); cord.position.set(x, lampY + H * 0.17, zs); g.add(cord);
     const shade = new THREE.Mesh(new THREE.ConeGeometry(Math.min(hx, hz) * 0.16, Math.min(hx, hz) * 0.12, 20, 1, true), std({ color: '#c99a46', metalness: 0.9, roughness: 0.3, side: THREE.DoubleSide })); shade.position.set(x, lampY, zs); g.add(shade);
     const b = new THREE.Mesh(new THREE.SphereGeometry(Math.min(hx, hz) * 0.07, 14, 10), bulb); b.position.set(x, lampY - Math.min(hx, hz) * 0.05, zs); g.add(b);

@@ -30,8 +30,8 @@ export const REGIONS = {
     dimensions: T('لوح مربع فوق منضدة، عرضه نحو ١٨ قطر قرص وطوله نحو ٢١ قطراً (القياس الحقيقي بالسنتيمتر غير مؤكد بعد)، والقرص الكبير نحو ٧–٨ سم، والمضرب أكبر من قرص اللاعب، وجيب دائري في كل زاوية، وخط الرمي قريب من الحافة.', 'A square slab on a counter, about 18 coin diameters wide and 21 deep (the true size in centimetres is not yet confirmed), large coins of about 7–8 cm, a striker larger than the coins, a round pocket in each corner and a shot line close to the edge.'),
     /* كل المقاسات بوحدة نصف قطر القرص: W و H عرض سطح اللعب وطوله، base بعد خط الرمي عن المركز، baseX نصف مداه،
        striker نسبة نصف قطر المضرب، pocket نسبة نصف قطر الجيب، rail و depth سماكة الإطار وعمقه. كلها قابلة للضبط */
-    table: { aspect: 1, R: 3.2, W: 18, H: 21, striker: 1.3, mass: 1, strikerM: 3.2, pocket: 1.45, corner: 1.2, base: 5.4, baseX: 7.2, rail: 2.6, depth: 1.05, seat: 'h', ink: 'frame', roll: 25, ballE: 0.88, railE: 0.66, max: 112 },
-    look: { face: '#17382c', vein: '#8fb3a0', ink: '#efe9d6', frame: '#3a2416', rim: '#101312', w: '#ece7da', b: '#0f1012', q: '#c81f2c', qRing: '#e9c46a', sw: '#f1ece0', sb: '#2a2c2f', stri: '#3a3d41', striRing: '#e8b85a' },
+    table: { aspect: 1, R: 3.2, W: 21, H: 21, striker: 1.3, mass: 1, strikerM: 3.2, pocket: 1.45, corner: 1.2, base: 5.4, baseX: 7.2, rail: 2.6, depth: 1.05, seat: 'h', ink: 'frame', roll: 25, ballE: 0.88, railE: 0.66, max: 112 },
+    look: { face: '#123528', vein: '#a8c6b3', ink: '#f2ecd8', frame: '#5d311c', rim: '#c8a45c', w: '#ece7da', b: '#0f1012', q: '#c81f2c', qRing: '#e9c46a', sw: '#f1ece0', sb: '#2a2c2f', stri: '#3a3d41', striRing: '#e8b85a' },
     pieces: T('ثلاثة أقراص بيضاء وثلاثة سوداء وملكة حمراء في الوسط، ومضرب تقليدي كبير.', 'Three white coins, three black and a red queen in the centre, and a large traditional striker.'),
     rules: { key: 'pakistani', queen: 'own', cover: 'next', foul: 'due', due: 1, breakShots: 1, seat: 'h', target: 3, coverAt: 1, ready: 1 },
     rulesText: [
@@ -68,7 +68,7 @@ export const REGIONS = {
     about: T('لوح تراثي على سجادة، أعرض من طوله، يُلعب من الضلعين القصيرين، وفيه قرص ذهبي واحد يُحتسب لكل من يُدخله. لم تصلني صور مرجع له بعد.', 'A heritage board laid on a carpet, wider than it is long, played from the two short ends, with a single golden coin that scores for whoever pockets it. No reference photos have reached me for it yet.'),
     dimensions: T('اللوح نحو ٢٨ قطر قرص طولاً بين اللاعبين و٢٤ عرضاً (القياس الحقيقي غير مؤكد بعد)، ولكل لاعب خط رمي على ضلع قصير.', 'The board is about 28 coin diameters from player to player and 24 across (the true size is not yet confirmed), with a shot line on each short end.'),
     table: { aspect: 24 / 28, R: 3.4, W: 28, H: 24, striker: 1.25, mass: 1, strikerM: 3, pocket: 1.45, corner: 1.2, base: 8, baseX: 10.2, rail: 2.9, depth: 0.9, seat: 'v', ink: 'carpet', roll: 28, ballE: 0.9, railE: 0.68, max: 116 },
-    look: { face: '#7d1f2a', vein: '#d9a441', ink: '#e9c46a', frame: '#4a2a1a', rim: '#2a1710', w: '#f8f0dc', b: '#0d0b0c', q: '#f0a91c', qRing: '#fff0b8', sw: '#f4ecd8', sb: '#1d1a1a', stri: '#f1e6c8', striRing: '#1f8a4c' },
+    look: { face: '#5c1a22', vein: '#d9a441', ink: '#ecca7e', frame: '#2f1a12', rim: '#c99a46', w: '#f8f0dc', b: '#0d0b0c', q: '#f0a91c', qRing: '#fff0b8', sw: '#f4ecd8', sb: '#1d1a1a', stri: '#f1e6c8', striRing: '#1f8a4c' },
     pieces: T('أقراص كبيرة بلون العاج والأسود وقرص ذهبي في الوسط، ومضرب عاجي بحلقة خضراء.', 'Large ivory and black coins, one golden coin in the centre, and an ivory striker with a green ring.'),
     rules: { key: 'kurdish', queen: 'bonus', cover: 'none', foul: 'one', due: 1, breakShots: 1, seat: 'v', target: 7, coverAt: 0, ready: 0 },
     rulesText: [

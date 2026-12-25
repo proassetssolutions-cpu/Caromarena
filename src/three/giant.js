@@ -21,14 +21,14 @@ export function wood(ctx, w, h, base, seed = 7, n = 130) {
 export function marble(ctx, w, h, base, vein, seed = 21) {
   const r = seeded(seed);
   ctx.fillStyle = base; ctx.fillRect(0, 0, w, h);
-  // عروق رخام هادئة: منحنيات ناعمة متداخلة بشفافية منخفضة
-  for (let i = 0; i < 14; i++) {
-    ctx.strokeStyle = i % 3 ? `${vein}${['10', '16', '1e'][i % 3]}` : 'rgba(235,245,238,.07)';
-    ctx.lineWidth = 2 + r() * r() * r() * 30;
+  // عروق فاتحة على أخضر داكن كما في الصورة المرجعية: عروق رفيعة متفرعة ولمعات معدنية خفيفة
+  for (let i = 0; i < 13; i++) {
+    ctx.strokeStyle = i % 3 ? `${vein}${['0c', '12', '18'][i % 3]}` : 'rgba(226,240,230,.06)';
+    ctx.lineWidth = 1 + r() * r() * r() * 14;
     let x = -20, y = r() * h;
     ctx.beginPath(); ctx.moveTo(x, y);
-    const amp = 0.02 + r() * 0.035;
-    for (; x <= w + 20; x += 24) { y = Math.max(0, Math.min(h, y + Math.sin(x * amp + i * 1.7) * 9 + Math.sin(x * amp * 0.37 + i) * 14)); ctx.lineTo(x, y); }
+    const amp = 0.012 + r() * 0.018;
+    for (; x <= w + 20; x += 40) { y = Math.max(0, Math.min(h, y + Math.sin(x * amp + i * 1.7) * 4 + (r() - 0.5) * 5)); ctx.lineTo(x, y); }
     ctx.stroke();
   }
   const gr = ctx.createRadialGradient(w * 0.45, h * 0.4, Math.min(w, h) * 0.05, w * 0.5, h * 0.5, Math.max(w, h) * 0.7);
@@ -77,23 +77,44 @@ export function faceTexture(T, look, style) {
     const lw = Math.max(2, R * 0.13 * k);
     const rect = (x, y, ww, hh, lw2) => { g.lineWidth = lw2; g.strokeRect(X(x), Y(y), ww * k, hh * k); };
     if (T.ink === 'frame') {
-      // مرجع باكستاني: خط مزدوج يحيط باللعب ودوائر صغيرة عند أطرافه، وشكل هندسي في إحدى الزوايا
-      const bx = T.W / 2 - R * 1.1, by = T.H / 2 - R * 1.1, ly = T.baseY - R * 1.05, lx = T.baseX + R * 0.6; // الإطار حول الوسط لا يقطع خطي الرمي
-      rect(-bx, -ly, bx * 2, ly * 2, lw); rect(-bx + R * 0.45, -ly + R * 0.45, (bx - R * 0.45) * 2, (ly - R * 0.45) * 2, lw * 0.4);
-      g.globalAlpha = 0.9;
-      // أربع نقط صغيرة على الحافة قرب كل جيب مثل الصورة المرجعية
-      for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) for (let i = 0; i < 4; i++) { g.beginPath(); g.arc(X(sx * (bx - R * (1.9 + i * 0.62))), Y(sy * (T.H / 2 - R * 0.55)), R * 0.1 * k, 0, 7); g.fill(); }
-      // مثلث ودائرة صغيرة قرب الزاوية العليا اليسرى مثل الصورة المرجعية
-      g.beginPath(); g.moveTo(X(-bx + R * 0.9), Y(-ly + R * 0.9)); g.lineTo(X(-bx + R * 2.5), Y(-ly + R * 0.9)); g.lineTo(X(-bx + R * 0.9), Y(-ly + R * 2.5)); g.closePath(); g.lineWidth = lw; g.stroke();
-      g.beginPath(); g.arc(X(-bx + R * 3.3), Y(-ly + R * 1.4), R * 0.5 * k, 0, 7); g.stroke();
-      // هلال خفيف
-      g.globalAlpha = 0.14; g.beginPath(); g.arc(X(bx - R * 2.6), Y(-R * 0.4), R * 1.3 * k, 0.6, 5.4); g.lineWidth = R * 0.22 * k; g.stroke(); g.globalAlpha = 1;
-      // خط الرمي قريب من الحافة: خط متصل بين علامتين قصيرتين عند الطرفين
-      for (const s of [0, 1]) {
-        const y = s ? -T.baseY : T.baseY;
+      /* المرجع الباكستاني (صورة المستخدم): إطار مزدوج يحيط باللعب، دوائر صغيرة عند أركانه الأربعة،
+         أربعة أقطار تنتهي بسهم إلى الداخل، ودائرة وسطى بداخلها نجمة ثمانية الاتجاهات */
+      const ly = T.baseY - R * 1.05, bx = T.W / 2 - R * 1.15, by = T.H / 2 - R * 1.15, lx = T.baseX + R * 0.6;
+      const sq = Math.min(bx, by), i2 = R * 0.5;
+      g.lineWidth = lw; g.strokeRect(X(-sq), Y(-sq), sq * 2 * k, sq * 2 * k);
+      g.lineWidth = lw * 0.45; g.strokeRect(X(-sq + i2), Y(-sq + i2), (sq - i2) * 2 * k, (sq - i2) * 2 * k);
+      // دوائر صغيرة عند أركان الإطار المزدوج
+      g.globalAlpha = 0.95;
+      for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+        g.beginPath(); g.arc(X(sx * (sq - i2 * 1.6)), Y(sy * (sq - i2 * 1.6)), R * 0.34 * k, 0, 7); g.lineWidth = lw * 0.7; g.stroke();
+      }
+      // أربعة أقطار من الأركان إلى الداخل تنتهي بسهم
+      const a0 = sq - i2 * 2.6, a1 = sq * 0.42;
+      for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+        const x0 = X(sx * a0), y0 = Y(sy * a0), x1 = X(sx * a1), y1 = Y(sy * a1);
+        g.lineWidth = lw * 0.7; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
+        // رأس السهم: ضلعان قصيران حول نهاية القطر في اتجاه المركز
+        const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy), ux = dx / L, uy = dy / L, al = R * 0.85 * k, aw = R * 0.42 * k;
+        g.beginPath(); g.moveTo(x1 - ux * al - uy * aw, y1 - uy * al + ux * aw); g.lineTo(x1, y1); g.lineTo(x1 - ux * al + uy * aw, y1 - uy * al - ux * aw); g.stroke();
+      }
+      // دائرة وسطى بداخلها نجمة ثمانية الاتجاهات (بوصلة)
+      const cr = R * 2.5;
+      g.lineWidth = lw * 0.8; g.beginPath(); g.arc(X(0), Y(0), cr * k, 0, 7); g.stroke();
+      g.lineWidth = lw * 0.4; g.beginPath(); g.arc(X(0), Y(0), cr * 0.78 * k, 0, 7); g.stroke();
+      g.lineWidth = lw * 0.55; g.beginPath();
+      for (let i = 0; i < 16; i++) { const an = (i / 16) * Math.PI * 2 - Math.PI / 2, rr = (i % 2 ? cr * 0.3 : cr * 0.94) * k; const px2 = X(0) + Math.cos(an) * rr, py2 = Y(0) + Math.sin(an) * rr; i ? g.lineTo(px2, py2) : g.moveTo(px2, py2); }
+      g.closePath(); g.stroke();
+      // خطا الرمي قرب الحافتين
+      for (const s2 of [0, 1]) {
+        const y = s2 ? -T.baseY : T.baseY;
         g.lineWidth = lw * 0.7; g.beginPath(); g.moveTo(X(-lx), Y(y)); g.lineTo(X(lx), Y(y)); g.stroke();
         for (const e of [-1, 1]) { g.lineWidth = lw; g.beginPath(); g.moveTo(X(e * lx), Y(y - R * 0.45)); g.lineTo(X(e * lx), Y(y + R * 0.45)); g.stroke(); }
       }
+      // نقاط صغيرة على الحافة قرب كل جيب مثل الصورة المرجعية
+      g.globalAlpha = 0.8;
+      for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(X(sx * (T.W / 2 - R * (2.4 + i * 0.7))), Y(sy * (T.H / 2 - R * 0.62)), R * 0.1 * k, 0, 7); g.fill(); }
+      g.globalAlpha = 1;
+      void rect; void ly;
     } else if (T.ink === 'diamond') {
       // إيراني: ماسة في الوسط وخط رمي مزدوج على الضلعين الطويلين
       g.lineWidth = lw;
@@ -110,16 +131,40 @@ export function faceTexture(T, look, style) {
       const n = Math.floor((T.W / 2 - T.pocketScale * R * 2.2) / (R * 1.6));
       for (let i = -n; i <= n; i++) { g.beginPath(); g.moveTo(X(i * R * 1.6 - R * 0.4), Y(-iy + R * 0.75)); g.lineTo(X(i * R * 1.6), Y(-iy + R * 0.35)); g.lineTo(X(i * R * 1.6 + R * 0.4), Y(-iy + R * 0.75)); g.stroke(); g.beginPath(); g.moveTo(X(i * R * 1.6 - R * 0.4), Y(iy - R * 0.75)); g.lineTo(X(i * R * 1.6), Y(iy - R * 0.35)); g.lineTo(X(i * R * 1.6 + R * 0.4), Y(iy - R * 0.75)); g.stroke(); }
     } else {
-      // كردي: خط رمي على الضلعين القصيرين (يسار ويمين) ونجمة وسطى تحيط بدائرة الأقراص
+      /* كردي: تصميم مستقل — ميدالية مركزية مضلعة تحيط بدائرة الأقراص، زخارف أركان هندسية،
+         وشريط محفور على طول الحافتين، وخطا رمي على الضلعين القصيرين */
       g.lineWidth = lw;
       const r0 = T.R * 5.6;
       g.beginPath(); g.arc(X(0), Y(0), r0 * k, 0, 7); g.stroke();
-      g.lineWidth = lw * 0.6;
-      for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; g.beginPath(); g.moveTo(X(Math.cos(a) * (r0 + R * 0.5)), Y(Math.sin(a) * (r0 + R * 0.5))); g.lineTo(X(Math.cos(a) * (r0 + R * 1.3)), Y(Math.sin(a) * (r0 + R * 1.3))); g.stroke(); }
-      for (const s of [2, 3]) {
-        const x = s === 2 ? -T.baseY : T.baseY;
+      // ميدالية: مضلعان متداخلان حول الدائرة
+      const poly = (n, rad, rot, wid) => { g.lineWidth = wid; g.beginPath(); for (let i = 0; i < n; i++) { const a2 = rot + (i / n) * Math.PI * 2, px2 = X(Math.cos(a2) * rad), py2 = Y(Math.sin(a2) * rad); i ? g.lineTo(px2, py2) : g.moveTo(px2, py2); } g.closePath(); g.stroke(); };
+      poly(8, r0 + R * 1.5, Math.PI / 8, lw * 0.6);
+      poly(8, r0 + R * 1.5, 0, lw * 0.6);
+      g.lineWidth = lw * 0.4; g.beginPath(); g.arc(X(0), Y(0), (r0 + R * 2.3) * k, 0, 7); g.stroke();
+      // أشعة قصيرة بين الميدالية والدائرة
+      g.lineWidth = lw * 0.5;
+      for (let i = 0; i < 16; i++) { const a2 = (i / 16) * Math.PI * 2; g.beginPath(); g.moveTo(X(Math.cos(a2) * (r0 + R * 0.35)), Y(Math.sin(a2) * (r0 + R * 0.35))); g.lineTo(X(Math.cos(a2) * (r0 + R * 0.95)), Y(Math.sin(a2) * (r0 + R * 0.95))); g.stroke(); }
+      // زخارف الأركان: معيّنات متدرجة داخل كل ركن
+      const cx = T.W / 2 - R * 1.2, cy = T.H / 2 - R * 1.2;
+      for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+        for (let j = 0; j < 3; j++) {
+          const rr = R * (1.5 - j * 0.42), ox = cx - R * 1.6 - j * R * 0.5, oy = cy - R * 1.6 - j * R * 0.5;
+          g.lineWidth = lw * 0.45; g.beginPath();
+          g.moveTo(X(sx * ox), Y(sy * (oy - rr))); g.lineTo(X(sx * (ox + rr)), Y(sy * oy)); g.lineTo(X(sx * ox), Y(sy * (oy + rr))); g.lineTo(X(sx * (ox - rr)), Y(sy * oy)); g.closePath(); g.stroke();
+        }
+      }
+      // شريط محفور على طول الحافتين الطويلتين: مثلثات متعاكسة
+      const nTri = Math.max(4, Math.floor((T.H - R * 8) / (R * 1.6)));
+      g.lineWidth = lw * 0.4;
+      for (const sx of [-1, 1]) for (let i = 0; i < nTri; i++) {
+        const yy = -T.H / 2 + R * 4 + i * ((T.H - R * 8) / (nTri - 1));
+        g.beginPath(); g.moveTo(X(sx * (T.W / 2 - R * 1.5)), Y(yy - R * 0.5)); g.lineTo(X(sx * (T.W / 2 - R * 2.3)), Y(yy)); g.lineTo(X(sx * (T.W / 2 - R * 1.5)), Y(yy + R * 0.5)); g.stroke();
+      }
+      // خطا الرمي على الضلعين القصيرين مع علامات نحاسية عند الطرفين
+      for (const s2 of [2, 3]) {
+        const x = s2 === 2 ? -T.baseY : T.baseY;
         for (const o of [-1, 1]) { g.lineWidth = lw; g.beginPath(); g.moveTo(X(x + o * R * 0.42), Y(-T.baseX)); g.lineTo(X(x + o * R * 0.42), Y(T.baseX)); g.stroke(); }
-        for (const e of [-1, 1]) { g.fillStyle = '#1f8a4c'; g.beginPath(); g.arc(X(x), Y(e * T.baseX), R * 0.45 * k, 0, 7); g.fill(); g.strokeStyle = look.ink; g.lineWidth = lw * 0.5; g.stroke(); }
+        for (const e of [-1, 1]) { g.fillStyle = '#c99a46'; g.beginPath(); g.arc(X(x), Y(e * T.baseX), R * 0.45 * k, 0, 7); g.fill(); g.strokeStyle = look.ink; g.lineWidth = lw * 0.5; g.stroke(); }
       }
     }
     void rect;
@@ -142,11 +187,25 @@ export function buildGiantBoard(view, T, look, style) {
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
     const c = box(rail * 0.7, th * 1.04, rail * 0.7, fm, sx * (W / 2 + rail * 0.3), th / 2 - bw * 1.1, sz * (H / 2 + rail * 0.3)); scene.add(c);
   }
-  // الجيوب: فتحة داكنة داخل السطح وطوق عند الحافة الخارجية
-  const black = std({ color: '#050403', roughness: 1 }), ring = std({ color: style === 'marble' ? '#151a18' : look.rim, roughness: 0.5, metalness: 0.15 });
+  // زوايا معدنية ببراغي على الإطار الخشبي (كما في الصورة المرجعية)
+  if (style === 'marble') {
+    const plate = std({ color: '#8d8b83', metalness: 0.85, roughness: 0.35 }), screw = std({ color: '#3b3a36', metalness: 0.9, roughness: 0.3 });
+    const pw = rail * 0.92, pt = R * 0.07, py = th - bw * 1.0 + pt;
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+      const px2 = sx * (W / 2 + rail * 0.18), pz2 = sz * (H / 2 + rail * 0.18);
+      scene.add(box(pw, pt, pw, plate, px2, py, pz2));
+      for (const ox of [-1, 1]) for (const oz of [-1, 1]) {
+        const sc = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.075, R * 0.075, pt * 1.6, 10), screw);
+        sc.position.set(px2 + ox * pw * 0.3, py + pt * 0.4, pz2 + oz * pw * 0.3); scene.add(sc);
+      }
+    }
+  }
+  // الجيوب: فتحة داكنة داخل السطح وطوق مزخرف عند الحافة الخارجية
+  const black = std({ color: '#050403', roughness: 1 }), ring = std({ color: style === 'marble' ? '#c8a45c' : look.rim, roughness: style === 'marble' ? 0.28 : 0.5, metalness: style === 'marble' ? 0.8 : 0.15 });
   for (const p of T.pockets) {
     const hole = new THREE.Mesh(new THREE.CircleGeometry(p.r * 1.02, 36), black); hole.rotation.x = -Math.PI / 2; hole.position.set(p.x, 0.05, p.y); scene.add(hole);
-    const rim = new THREE.Mesh(new THREE.TorusGeometry(p.r * 1.04, R * 0.07, 8, 40), ring); rim.rotation.x = Math.PI / 2; rim.position.set(p.x, 0.1, p.y); scene.add(rim);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(p.r * 1.04, R * 0.09, 8, 40), ring); rim.rotation.x = Math.PI / 2; rim.position.set(p.x, 0.12, p.y); scene.add(rim);
+    if (style === 'marble') for (let i = 0; i < 20; i++) { const an = (i / 20) * Math.PI * 2, d2 = p.r * 1.42; const dot = new THREE.Mesh(new THREE.CircleGeometry(R * 0.075, 8), ring); dot.rotation.x = -Math.PI / 2; dot.position.set(p.x + Math.cos(an) * d2, 0.11, p.y + Math.sin(an) * d2); scene.add(dot); }
     // جيب جلدي خارج الإطار
     const cup = new THREE.Mesh(new THREE.CylinderGeometry(p.r * 0.95, p.r * 0.75, th * 0.8, 28, 1, true), std({ color: '#0b0806', roughness: 0.7, side: THREE.BackSide }));
     cup.position.set(p.x, -th * 0.1, p.y); scene.add(cup);
@@ -154,7 +213,7 @@ export function buildGiantBoard(view, T, look, style) {
   // جسم اللوح والأرجل أو المنضدة
   scene.add(box(W + rail * 1.7, R * 0.5, H + rail * 1.7, fm, 0, -R * 0.3, 0));
   if (style === 'carpet') {
-    const rug = new THREE.Mesh(new THREE.PlaneGeometry(W * 1.7, H * 1.9), std({ map: tex(512, 512, (g, w, h) => carpet(g, w, h, look.face, look.ink, '#f4ecd8')), roughness: 1 }));
+    const rug = new THREE.Mesh(new THREE.PlaneGeometry(W * 1.7, H * 1.9), std({ map: tex(512, 512, (g, w, h) => carpet(g, w, h, '#2a1a14', look.ink, '#4a2a20')), roughness: 1 }));
     rug.rotation.x = -Math.PI / 2; rug.position.y = -R * 0.6; rug.receiveShadow = true; scene.add(rug);
   } else {
     const stand = std({ map: tex(256, 256, (g, w, h) => (style === 'marble' ? marble(g, w, h, '#cfc8ba', '#9a917f', 4) : wood(g, w, h, '#3a2414', 3, 60))), roughness: 0.6 });
