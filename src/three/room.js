@@ -36,7 +36,7 @@ export function buildRoom(room, hx, hz, floorY, topY, unit, withOpponent, giant 
   const wall = (w, d, x, z, rot) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), wm); m.position.set(x, cy, z); m.rotation.y = rot; g.add(m); return m; };
   wall(W, H, 0, -D / 2, 0); wall(D, H, -W / 2, 0, Math.PI / 2); wall(D, H, W / 2, 0, -Math.PI / 2);
   // أرضية
-  const floorTex = tex(512, 512, (ctx, w, h) => {
+  const floorTex = tex(1024, 1024, (ctx, w, h) => {
     if (room.kind === 'carpet') carpetRug(ctx, w, h, room.rug[0], room.rug[1]);
     else if (room.kind === 'marble') marble(ctx, w, h, room.floor, '#6f7882', 8);
     else if (room.kind === 'tile') tiles(ctx, w, h, room.floor, 'rgba(31,111,90,.9)');
@@ -46,14 +46,14 @@ export function buildRoom(room, hx, hz, floorY, topY, unit, withOpponent, giant 
   const fm = new THREE.Mesh(new THREE.PlaneGeometry(W, D), std({ map: floorTex, roughness: 0.75, envMapIntensity: 0.2 }));
   fm.rotation.x = -Math.PI / 2; fm.position.y = floorY; fm.receiveShadow = true; g.add(fm);
   // مصابيح معلّقة فوق الطاولة: مصدر الضوء الذي نسقط منه الظل
-  const gold = std({ color: '#c99a46', metalness: 0.9, roughness: 0.3 }), lampY = topY + Math.max(hx, hz) * (giant ? 1.5 : 0.8) + (room.hang || 0);
+  const gold = std({ color: '#c99a46', metalness: 0.9, roughness: 0.3 }), lampY = topY + Math.max(hx, hz) * (giant ? 2.3 : 1.1) + (room.hang || 0); // مرتفعة فوق الطاولة نفسها فلا تقع أبداً بين الكاميرا الجالسة واللوح من أي جهة
   const bulb = new THREE.MeshBasicMaterial({ color: room.kind === 'neon' ? '#c79bff' : room.light });
   const n = room.kind === 'arena' ? 1 : 3, minD = Math.min(hx, hz);
   for (let i = 0; i < n; i++) {
-    const x = n === 1 ? 0 : (i - 1) * hx * (giant ? 1.6 : 0.55), zs = -minD * (giant ? 1.5 : 0.8);
+    const x = n === 1 ? 0 : (i - 1) * hx * (giant ? 1.7 : 0.55), zs = 0;
     const cord = new THREE.Mesh(new THREE.CylinderGeometry(unit * 0.12, unit * 0.12, H * 0.35, 6), gold); cord.position.set(x, lampY + H * 0.17, zs); g.add(cord);
-    const shade = new THREE.Mesh(new THREE.ConeGeometry(Math.min(hx, hz) * 0.16, Math.min(hx, hz) * 0.12, 20, 1, true), std({ color: '#c99a46', metalness: 0.9, roughness: 0.3, side: THREE.DoubleSide })); shade.position.set(x, lampY, zs); g.add(shade);
-    const b = new THREE.Mesh(new THREE.SphereGeometry(Math.min(hx, hz) * 0.07, 14, 10), bulb); b.position.set(x, lampY - Math.min(hx, hz) * 0.05, zs); g.add(b);
+    const shade = new THREE.Mesh(new THREE.ConeGeometry(Math.min(hx, hz) * 0.16, Math.min(hx, hz) * 0.12, 36, 1, true), std({ color: '#c99a46', metalness: 0.9, roughness: 0.3, side: THREE.DoubleSide })); shade.position.set(x, lampY, zs); g.add(shade);
+    const b = new THREE.Mesh(new THREE.SphereGeometry(Math.min(hx, hz) * 0.07, 20, 14), bulb); b.position.set(x, lampY - Math.min(hx, hz) * 0.05, zs); g.add(b);
   }
   // لوحات أو مشاعل على الجدار البعيد
   if (room.kind === 'hall' || room.kind === 'wood' || room.kind === 'carpet') {

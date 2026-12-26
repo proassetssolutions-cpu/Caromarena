@@ -9,7 +9,7 @@ import { qOf } from './quality.js';
 /* لون القُرص في كل نمط ومادته: لكل نمط ملمسه */
 export function giantDiscTexture(b, L, style) {
   const color = b.kind === 's' ? L.stri : L[b.kind], ring = b.kind === 's' ? L.striRing : b.kind === 'w' ? (style === 'wood' ? '#9a6a3c' : '#b9a27a') : (b.kind === 'q' ? L.qRing : '#d8c08a');
-  const n = 192;
+  const n = 256;
   return tex(n, n, (g) => {
     g.fillStyle = color; g.fillRect(0, 0, n, n);
     if (style === 'wood') {
@@ -33,6 +33,15 @@ export function giantDiscTexture(b, L, style) {
     } else if (style === 'wood') {
       g.lineWidth = 4; g.beginPath(); g.arc(n / 2, n / 2, n * 0.38, 0, 7); g.stroke(); g.lineWidth = 2; g.beginPath(); g.arc(n / 2, n / 2, n * 0.24, 0, 7); g.stroke();
       g.beginPath(); g.moveTo(n * 0.5, n * 0.38); g.lineTo(n * 0.62, n * 0.5); g.lineTo(n * 0.5, n * 0.62); g.lineTo(n * 0.38, n * 0.5); g.closePath(); g.stroke();
+    } else if (style === 'ceramic' && b.kind !== 's') {
+      // وجوه رويال المصقولة: تدرج شعاعي، حلقة خارجية سميكة وحلقة داخلية رفيعة ونقطة مركزية (كالنموذج المعتمد)
+      const gr = g.createRadialGradient(n * 0.42, n * 0.4, 6, n / 2, n / 2, n / 2);
+      gr.addColorStop(0, 'rgba(255,255,255,.30)'); gr.addColorStop(0.45, 'rgba(255,255,255,0)'); gr.addColorStop(1, 'rgba(0,0,0,.18)');
+      g.fillStyle = gr; g.fillRect(0, 0, n, n);
+      g.strokeStyle = ring; g.lineWidth = 10; g.beginPath(); g.arc(n / 2, n / 2, n * 0.42, 0, 7); g.stroke();
+      g.lineWidth = 3; g.beginPath(); g.arc(n / 2, n / 2, n * 0.30, 0, 7); g.stroke();
+      g.fillStyle = ring; g.beginPath(); g.arc(n / 2, n / 2, n * (b.kind === 'q' ? 0.11 : 0.07), 0, 7); g.fill();
+      if (b.kind === 'q') { g.fillStyle = color; g.beginPath(); g.arc(n / 2, n / 2, n * 0.055, 0, 7); g.fill(); }
     } else {
       g.lineWidth = 6; g.beginPath(); g.arc(n / 2, n / 2, n * 0.4, 0, 7); g.stroke(); g.lineWidth = 2.5; g.beginPath(); g.arc(n / 2, n / 2, n * 0.26, 0, 7); g.stroke();
       for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; g.beginPath(); g.arc(n / 2 + Math.cos(a) * n * 0.33, n / 2 + Math.sin(a) * n * 0.33, n * 0.025, 0, 7); g.fillStyle = ring; g.fill(); }
@@ -54,6 +63,7 @@ export function setupGiant(view, giant) {
   view.scene.add(light, new THREE.HemisphereLight(lamp.hemiSky, view.look.arena.a, lamp.hemiI)); view.keyLight = light;
   for (const [x, c] of [[-12, lamp.accA], [12, lamp.accB]]) { const p = new THREE.PointLight(c, 120 * u * u * lamp.accI, 0, 2); p.position.set(x * u, 18 * u, -9 * u); view.scene.add(p); }
   const [hx, hz, top] = buildGiantBoard(view, T, giant.look, giant.style, giant.id === 'royalmarble' ? view.pocketsOn !== false : true);
+  if (giant.id === 'royalmarble') view.scene.environmentIntensity = (view.scene.environmentIntensity || 0.5) * 1.35; // انعكاسات السيراميك المصقول تحتاج بيئة أغنى
   view.outer = [hx, hz, top];
   return true;
 }
@@ -77,7 +87,7 @@ export function seatedFrame(view, yaw, yawSeat = yaw) {
   const [hx, hz, hy] = view.outer, giant = !!view.giant, ext = Math.max(hx, hz);
   /* ارتفاع العين وزاوية النظر: لوح ضخم مربع، أو لوح طويل من طرفه، أو طاولة بلياردو من جانبها */
   const longTable = giant ? view.giant.rules.seat === 'h' : hz > hx * 1.02;
-  const pitch = clamp((giant ? (longTable ? 0.5 : 0.42) : view.carrom ? 0.56 : longTable ? 0.36 : 0.5) + (view.rig.pitchOffset || 0) * 0.7, 0.2, 1.25);
+  const pitch = clamp((giant ? (view.giant.id === 'royalmarble' ? 0.46 : longTable ? 0.5 : 0.42) : view.carrom ? 0.56 : longTable ? 0.36 : 0.5) + (view.rig.pitchOffset || 0) * 0.7, 0.2, 1.25);
   const dir = new THREE.Vector3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
   /* المساحة التي يجب أن تظهر الطاولة كاملة داخلها بين أشرطة الواجهة (إحداثيات الشاشة من −1 إلى 1) */
   const top = 1 - (2 * 78) / 720, bottom = -1 + (2 * 50) / 720, side = 1 - (2 * 84) / Math.max(720, (720 * view.w) / view.h);

@@ -255,6 +255,8 @@ export default function Game({ cfg, look, fx, spinFx, quality, lighting, winGlyp
         v.aim(s.balls, from, g.angle, human ? g.power : g.pull, !human ? { aim: 60, accuracy: 9, control: 8 } : prefs.assist === false ? { ...fx, aim: 0 } : fx, human ? g.power : g.pull);
       } else {
         v.hide();
+        // المضرب ظاهر طوال دور الخصم (أثناء تفكيره أيضاً) على خطه عند موضعه الحالي، فلا يقفز فجأة عند بدء سحبة الضرب
+        if (g.phase === 'think' && isCarrom(s.game)) { const sp = strikerAt(s, g.t); v.sync([...s.balls, { id: 's', kind: 's', x: sp[0], y: sp[1], r: T.strikerR, on: true }], 0); }
         const lead = s.balls.find((b) => (b.kind === 'cue' || b.kind === 's') && b.on);
         if (lead) from = [lead.x, lead.y];
       }

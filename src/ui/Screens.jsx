@@ -39,6 +39,7 @@ export function Home({ s, go, online }) {
         <div className="home-center">
           <div className="logo" dir="ltr"><span className="crown">♛</span><h1>ULTIMATE<br />CARROM WORLD</h1><p>Play • Compete • Win</p></div>
           <button className="btn gold big playbig" onClick={() => go('select')}><Icon n="play" /> {L('ابدأ اللعب', 'Play')}</button>
+          <small className="credit">{L('إعداد وتطوير: صادق الظاهري', 'Prepared & developed by Sadiq Al-Zahiri')}</small>
         </div>
         <button className="trophycard" onClick={() => go('cups')} aria-label={L('بطولة العالم', 'World championship')}>
           <Trophy s={120} /><b>{L('بطولة العالم', 'World Cup')}</b><small>{L('قريباً', 'Coming soon')}</small>

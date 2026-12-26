@@ -9,7 +9,7 @@ import { lightingById } from '../meta/world.js';
 const tex = (w, h, draw) => {
   const c = document.createElement('canvas'); c.width = w; c.height = h;
   draw(c.getContext('2d'), w, h);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
 };
 const seeded = (s) => () => ((s = (s * 16807) % 2147483647) / 2147483647);
 function wood(ctx, w, h, base, seed = 7, n = 130) {
@@ -33,7 +33,7 @@ const tint = (c, mode) => {
   return '#' + col.getHexString();
 };
 export function ballTexture(n, mode) {
-  return tex(256, 128, (g) => {
+  return tex(512, 256, (g) => {
     const color = n === 0 ? BALL_COLORS[0] : tint(BALL_COLORS[n > 8 ? n - 8 : n], n === 8 ? null : mode);
     g.fillStyle = n > 8 ? '#f6f1e4' : color; g.fillRect(0, 0, 256, 128);
     if (n > 8) { g.fillStyle = color; g.fillRect(0, 30, 256, 68); }
@@ -45,7 +45,7 @@ export function ballTexture(n, mode) {
   });
 }
 function discTexture(color, ring, points = 0) {
-  return tex(128, 128, (g) => {
+  return tex(256, 256, (g) => {
     g.fillStyle = color; g.fillRect(0, 0, 128, 128);
     g.strokeStyle = ring; g.lineWidth = 5;
     for (const r of [52, 34]) { g.beginPath(); g.arc(64, 64, r, 0, 7); g.stroke(); }
@@ -80,7 +80,7 @@ export class View {
     const pm = new THREE.PMREMGenerator(R);
     this.scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; pm.dispose();
     this.scene.environmentIntensity = 0.5 * this.lamp.env * (this.q.env / 0.65);
-    this.camera = new THREE.PerspectiveCamera(36, 1, 1, 3000);
+    this.camera = new THREE.PerspectiveCamera(giant?.id === 'royalmarble' ? 46 : giant ? 40 : 36, 1, 1, 3000); // مجال أوسع في الضخم = منظور أقرب وعمق حقيقي لا تسطيح تليفوتو
     this.unit = this.carrom ? 1 : 3; // مقياس الإضاءة والكاميرا
     const u = this.unit;
     const light = new THREE.DirectionalLight(this.lamp.dir, this.lamp.dirI);
@@ -105,7 +105,7 @@ export class View {
 
   buildTable() {
     const { W, H } = this.T, L = this.look.table;
-    const feltTex = tex(1024, 512, (g, w, h) => {
+    const feltTex = tex(2048, 1024, (g, w, h) => {
       g.fillStyle = L.felt; g.fillRect(0, 0, w, h);
       const r = seeded(3); for (let i = 0; i < 16000; i++) { g.fillStyle = r() < 0.5 ? 'rgba(255,255,255,.045)' : 'rgba(0,0,0,.06)'; g.fillRect(r() * w, r() * h, 2, 2); }
       const gr = g.createRadialGradient(w / 2, h / 2, 60, w / 2, h / 2, w * 0.6); gr.addColorStop(0, 'rgba(255,255,255,.10)'); gr.addColorStop(1, 'rgba(0,0,0,.28)'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
@@ -152,7 +152,7 @@ export class View {
 
   buildBoard() {
     const { W, baseY, baseX, pockets } = this.T, L = this.look.board;
-    const S = 1024, k = S / W, P = (v) => (v + W / 2) * k;
+    const S = 2048, k = S / W, P = (v) => (v + W / 2) * k;
     const face = tex(S, S, (g) => {
       wood(g, S, S, L.face, 11, 220);
       const ink = 'rgba(70,28,8,.85)', red = '#b3242a';
@@ -205,7 +205,7 @@ export class View {
     if (m) this.scene.remove(m);
     const L = this.look;
     if (this.carrom) {
-      const s = b.kind === 's', h = this.giant ? b.r * (s ? 0.42 : 0.36) : s ? 1.15 : 0.85;
+      const s = b.kind === 's', h = this.giant ? b.r * (s ? 0.42 : 0.44) : s ? 1.15 : 0.85;
       const color = s ? L.striker.main : L.coins[b.kind], ring = s ? L.striker.ring : b.kind === 'w' ? '#b58b58' : '#e2c07a';
       let top = std({ map: discTexture(color, ring, s ? L.striker.points : 0), roughness: 0.25, metalness: s ? 0.25 : 0.05 }), side = std({ color, roughness: 0.3, metalness: s ? 0.4 : 0.05 });
       if (this.giant) {
@@ -308,7 +308,7 @@ export class View {
     const line = (color, opacity) => { const l = new THREE.Mesh(new THREE.BoxGeometry(1, 0.05, 1), new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false })); l.renderOrder = 2; this.scene.add(l); return l; };
     this.lines = [line('#ffffff', 0.85), line('#ffd55a', 0.95), line('#8fd8ff', 0.8), line('#ff7a3c', 0.9)];
     const r = this.carrom ? this.T.strikerR : this.T.R;
-    this.ghost = new THREE.Mesh(new THREE.RingGeometry(r * 0.8, r, 36), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.9, depthWrite: false }));
+    this.ghost = new THREE.Mesh(new THREE.RingGeometry(this.T.ring ? this.T.ring.ri : r * 0.8, r, 48), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.9, depthWrite: false })); // لرويال: شبح التلامس حلقة بفتحة حقيقية كالمضرب نفسه
     this.ghost.rotation.x = -Math.PI / 2; this.scene.add(this.ghost);
     this.hide();
   }
@@ -330,6 +330,7 @@ export class View {
       const ox = b.x - from[0], oy = b.y - from[1], t = ox * dx + oy * dy;
       if (t <= 0) continue;
       const p2 = ox * ox + oy * oy - t * t, m = (r + b.r) ** 2;
+      if (T.ring && p2 < (T.ring.ri - b.r) ** 2) continue; // القرص سيمر عبر فتحة الحلقة: لا تلامس وهمياً في الدليل
       if (p2 >= m) continue;
       const at = t - Math.sqrt(m - p2);
       if (at < best && at > -1) { best = Math.max(0, at); hit = b; }

@@ -40,7 +40,7 @@ for (const [x, c] of [[-80, '#ffd9a0'], [80, '#bcd4ff']]) { const p = new THREE.
 
 /* ---------- وجه السيراميك الأخضر المصقول مع خطوط الفيديو ---------- */
 function faceTexture() {
-  const k = 1536 / T.W, w = 1536, h = Math.round(T.H * k);
+  const k = 2048 / T.W, w = 2048, h = Math.round(T.H * k);
   return tex(w, h, (g) => {
     const rnd = seeded(31);
     const X = (v) => (v + W2) * k, Y = (v) => (v + H2) * k;
@@ -122,7 +122,7 @@ const face = new THREE.Mesh(new THREE.PlaneGeometry(T.W, T.H),
 face.rotation.x = -Math.PI / 2; face.position.y = 0.04; face.receiveShadow = true; scene.add(face);
 
 const fw = T.rail * R, fh = 4.4; // عرض الإطار وارتفاعه فوق السطح (سم)
-const woodMat = std({ map: tex(1024, 160, (g, w, h) => wood(g, w, h, '#7c3b1f', 5, 240)), roughness: 0.34, metalness: 0.03, envMapIntensity: 0.5 });
+const woodMat = std({ map: tex(2048, 320, (g, w, h) => wood(g, w, h, '#7c3b1f', 5, 320)), roughness: 0.34, metalness: 0.03, envMapIntensity: 0.5 });
 const woodTop = std({ color: '#8a4826', roughness: 0.3, metalness: 0.03, envMapIntensity: 0.6 });
 const brass = std({ color: '#b08d57', metalness: 0.85, roughness: 0.34 });
 const darkMetal = std({ color: '#55504a', metalness: 0.9, roughness: 0.32 });

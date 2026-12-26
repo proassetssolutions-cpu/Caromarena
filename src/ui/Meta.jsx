@@ -152,6 +152,7 @@ export function SettingsPanel({ s, set, onClose, go = () => {} }) {
       <label className="slider"><span>🌐 {L('اللغة', 'Language')}</span><select value={o.lang} aria-label="language" onChange={(e) => put('lang', e.target.value)}><option value="ar">العربية</option><option value="en">English</option></select></label>
       <label className="slider"><span>🌍 {L('خادم اللعب', 'Game server')}</span><input className="server" dir="ltr" type="url" defaultValue={o.server || ''} placeholder={L('اتركه فارغاً دون إنترنت', 'empty = offline only')} aria-label={L('خادم اللعب', 'Game server')} onBlur={(e) => put('server', e.target.value.trim())} /></label>
       <button className="btn red" onClick={() => { if (!sure) return setSure(true); set({ ...S.fresh(), settings: o }); setSure(false); onClose(); }}>{sure ? L('اضغط مرة أخرى لمسح كل التقدم', 'Tap again to erase everything') : L('مسح التقدم', 'Reset progress')}</button>
+      <p className="hint" style={{ textAlign: 'center', marginTop: 10 }}>{L('إعداد وتطوير: صادق الظاهري', 'Prepared & developed by Sadiq Al-Zahiri')}</p>
       <button className="btn gold" onClick={onClose}>{L('تم', 'Done')}</button>
     </Modal>
   );

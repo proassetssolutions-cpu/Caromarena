@@ -4,7 +4,7 @@ import * as THREE from 'three';
 export const tex = (w, h, draw) => {
   const c = document.createElement('canvas'); c.width = w; c.height = h;
   draw(c.getContext('2d'), w, h);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
 };
 export const seeded = (s) => () => ((s = (s * 16807) % 2147483647) / 2147483647);
 export function wood(ctx, w, h, base, seed = 7, n = 130) {
@@ -65,26 +65,29 @@ export const roundRect = (path, w, h, r) => {
 
 /* وجه اللوح: يُرسم بمقاس اللوح الحقيقي (العرض W والطول H) وتكون وحدة اللعب R معروفة */
 export function faceTexture(T, look, style) {
-  const px = Math.min(1536, Math.round((1024 * T.W) / Math.max(T.W, T.H))), w = Math.round((px * T.W) / Math.max(T.W, T.H)), h = Math.round((px * T.H) / Math.max(T.W, T.H)), k = px / Math.max(T.W, T.H), R = T.R;
+  const px = Math.min(2048, Math.round((1600 * T.W) / Math.max(T.W, T.H))), w = Math.round((px * T.W) / Math.max(T.W, T.H)), h = Math.round((px * T.H) / Math.max(T.W, T.H)), k = px / Math.max(T.W, T.H), R = T.R;
   return tex(w, h, (g) => {
     const X = (v) => (v + T.W / 2) * k, Y = (v) => (v + T.H / 2) * k;
     if (style === 'marble') marble(g, w, h, look.face, look.vein);
     else if (style === 'wood') wood(g, w, h, look.face, 17, 260);
     else if (style === 'ceramic') {
       // سيراميك أخضر مصقول (قرار المالك — ليس رخاماً): بلاطات 4×3، سحب زجاجية داخل البلاطة بلا عروق، وفواصل غائرة واضحة
-      const rnd = seeded(31), tones = ['#1b4a38', '#174434', '#1d5040', '#153d2f', '#1a4735', '#194234', '#1c4c39', '#164034'], clouds = ['#2a6a4e', '#0f2e22', '#22604a', '#2f7355'];
+      const rnd = seeded(31), tones = ['#1e5542', '#143d2e', '#236048', '#123527', '#1b4a38', '#174434', '#205740', '#153d2f'], clouds = ['#2a6a4e', '#0f2e22', '#22604a', '#2f7355'];
       g.fillStyle = '#173b2d'; g.fillRect(0, 0, w, h);
       const cw = w / 4, ch = h / 3;
       for (let ty2 = 0; ty2 < 3; ty2++) for (let tx2 = 0; tx2 < 4; tx2++) { g.fillStyle = tones[(tx2 * 3 + ty2 * 5 + ((tx2 + ty2) % 2)) % tones.length]; g.fillRect(tx2 * cw, ty2 * ch, cw + 1, ch + 1); }
-      for (let i = 0; i < 340; i++) { const tx2 = Math.floor(rnd() * 4), ty2 = Math.floor(rnd() * 3); g.fillStyle = clouds[i % clouds.length]; g.globalAlpha = 0.05 + rnd() * 0.07; g.beginPath(); g.ellipse(tx2 * cw + rnd() * cw, ty2 * ch + rnd() * ch, 24 + rnd() * 120, 12 + rnd() * 60, rnd() * Math.PI, 0, 7); g.fill(); }
+      for (let i = 0; i < 340; i++) { const tx2 = Math.floor(rnd() * 4), ty2 = Math.floor(rnd() * 3); g.fillStyle = clouds[i % clouds.length]; g.globalAlpha = 0.07 + rnd() * 0.09; g.beginPath(); g.ellipse(tx2 * cw + rnd() * cw, ty2 * ch + rnd() * ch, 24 + rnd() * 120, 12 + rnd() * 60, rnd() * Math.PI, 0, 7); g.fill(); }
       g.globalAlpha = 1;
       for (let i = 0; i < 2400; i++) { g.fillStyle = rnd() < 0.5 ? 'rgba(220,245,230,.05)' : 'rgba(3,12,8,.06)'; g.fillRect(rnd() * w, rnd() * h, 1.6, 1.6); }
-      g.strokeStyle = 'rgba(3,14,9,.60)'; g.lineWidth = 3.4;
+      g.strokeStyle = 'rgba(3,14,9,.72)'; g.lineWidth = 4.2;
       for (let i = 1; i < 4; i++) { g.beginPath(); g.moveTo(i * cw, 0); g.lineTo(i * cw, h); g.stroke(); }
       for (let i = 1; i < 3; i++) { g.beginPath(); g.moveTo(0, i * ch); g.lineTo(w, i * ch); g.stroke(); }
       g.strokeStyle = 'rgba(205,255,225,.14)'; g.lineWidth = 1.1;
       for (let i = 1; i < 4; i++) { g.beginPath(); g.moveTo(i * cw + 2.6, 0); g.lineTo(i * cw + 2.6, h); g.stroke(); }
       for (let i = 1; i < 3; i++) { g.beginPath(); g.moveTo(0, i * ch + 2.6); g.lineTo(w, i * ch + 2.6); g.stroke(); }
+      const sheen = g.createLinearGradient(0, h, w, 0);
+      sheen.addColorStop(0, 'rgba(255,255,255,0)'); sheen.addColorStop(0.42, 'rgba(255,255,255,.07)'); sheen.addColorStop(0.58, 'rgba(255,255,255,.07)'); sheen.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = sheen; g.fillRect(0, 0, w, h);
     }
     else carpet(g, w, h, look.face, look.ink, '#f4ecd8');
     // ظل خفيف قرب الحواف
@@ -235,25 +238,40 @@ export function faceTexture(T, look, style) {
 export function buildGiantBoard(view, T, look, style, pocketsOn = true) {
   const scene = view.scene, W = T.W, H = T.H, R = T.R, rail = T.rail * R, th = T.depth * R, f = Math.min(1, 4 / R) * 0.9;
   const faceMat = style === 'ceramic'
-    ? new THREE.MeshPhysicalMaterial({ map: faceTexture(T, look, style), roughness: 0.3, clearcoat: 0.75, clearcoatRoughness: 0.22, envMapIntensity: 0.9 })
+    ? new THREE.MeshPhysicalMaterial({ map: faceTexture(T, look, style), roughness: 0.27, clearcoat: 0.9, clearcoatRoughness: 0.2, envMapIntensity: 1.05 })
     : std({ map: faceTexture(T, look, style), roughness: style === 'marble' ? 0.2 : style === 'wood' ? 0.42 : 0.92, metalness: 0, envMapIntensity: style === 'marble' ? 0.9 : 0.4 });
   const face = new THREE.Mesh(new THREE.PlaneGeometry(W, H), faceMat);
   face.rotation.x = -Math.PI / 2; face.receiveShadow = true; scene.add(face);
   // إطار سميك من أربع قطع، تترك فتحات الجيوب عند الزوايا
-  const fm = std({ map: tex(1024, 128, (g, w, h) => wood(g, w, h, look.frame, 5, 200)), roughness: 0.28, metalness: 0.04 });
+  const fm = std({ map: tex(2048, 256, (g, w, h) => wood(g, w, h, look.frame, 5, 280)), roughness: 0.28, metalness: 0.04 });
   const rimM = std({ color: look.rim, roughness: style === 'marble' ? 0.35 : 0.5, metalness: 0.05 });
   const bw = Math.max(0.25, R * 0.22);
-  const block = (len, x, z, rot) => { const m = box(len, th, rail, fm, x, th / 2 - bw, z); m.rotation.y = rot; scene.add(m); const c = box(len, bw * 0.9, rail * 0.45, rimM, x, th - bw * 1.45, z); c.rotation.y = rot; scene.add(c); };
+  const capM = std({ color: '#6e3a1c', roughness: 0.3, metalness: 0.03, envMapIntensity: 0.6 });
+  const block = (len, x, z, rot) => {
+    const m = box(len, th, rail, fm, x, th / 2 - bw, z); m.rotation.y = rot; scene.add(m);
+    const cer = style === 'ceramic', ox = cer && rot ? Math.sign(x) * rail * 0.2 : 0, oz = cer && !rot ? Math.sign(z) * rail * 0.2 : 0;
+    const c = box(len, bw * 0.9, cer ? rail * 0.34 : rail * 0.45, cer ? capM : rimM, x + ox, th - bw * 1.45, z + oz); c.rotation.y = rot; scene.add(c);
+  };
   const cut = pocketsOn ? (T.pocketScale + 0.62) * R * 1.2 : 0; // دون جيوب: إطارات كاملة متصلة بلا فتحات زوايا
   block(W - cut * 2, 0, -(H / 2 + rail * 0.34), 0); block(W - cut * 2, 0, H / 2 + rail * 0.34, 0);
   block(H - cut * 2, -(W / 2 + rail * 0.34), 0, Math.PI / 2); block(H - cut * 2, W / 2 + rail * 0.34, 0, Math.PI / 2);
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-    const c = box(rail * 0.7, th * 1.04, rail * 0.7, fm, sx * (W / 2 + rail * 0.3), th / 2 - bw * 1.1, sz * (H / 2 + rail * 0.3)); scene.add(c);
+    const cs = style === 'ceramic' ? rail * 0.85 : rail * 0.7;
+    const c = box(cs, th * 1.04, cs, fm, sx * (W / 2 + rail * 0.3), th / 2 - bw * 1.1, sz * (H / 2 + rail * 0.3)); scene.add(c);
+    if (style === 'ceramic') scene.add(box(cs * 0.8, bw * 0.7, cs * 0.8, capM, sx * (W / 2 + rail * 0.3), th - bw * 0.8, sz * (H / 2 + rail * 0.3)));
+  }
+  // برشامات معدنية على الإطارات الطويلة (كما في الفيديو المرجعي)
+  if (style === 'ceramic') {
+    const rivetM = std({ color: '#4c463f', metalness: 0.85, roughness: 0.35 });
+    for (const zSide of [-1, 1]) for (const fx of [-0.42, -0.14, 0.14, 0.42]) {
+      const rv = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.14, R * 0.17, R * 0.12, 16), rivetM);
+      rv.position.set(fx * W, th - bw + R * 0.04, zSide * (H / 2 + rail * 0.34)); rv.castShadow = true; scene.add(rv);
+    }
   }
   // زوايا معدنية ببراغي على الإطار الخشبي (كما في الصورة المرجعية)
-  if (style === 'marble') {
-    const plate = std({ color: '#8d8b83', metalness: 0.85, roughness: 0.35 }), screw = std({ color: '#3b3a36', metalness: 0.9, roughness: 0.3 });
-    const pw = rail * 0.92, pt = R * 0.07, py = th - bw * 1.0 + pt;
+  if (style === 'marble' || style === 'ceramic') {
+    const plate = std({ color: style === 'ceramic' ? '#8a7a5c' : '#8d8b83', metalness: 0.85, roughness: 0.35 }), screw = std({ color: '#3b3a36', metalness: 0.9, roughness: 0.3 });
+    const pw = rail * (style === 'ceramic' ? 0.8 : 0.92), pt = R * 0.07, py = th - bw * 1.0 + pt;
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
       const px2 = sx * (W / 2 + rail * 0.18), pz2 = sz * (H / 2 + rail * 0.18);
       scene.add(box(pw, pt, pw, plate, px2, py, pz2));
@@ -264,20 +282,23 @@ export function buildGiantBoard(view, T, look, style, pocketsOn = true) {
     }
   }
   // الجيوب: فتحة داكنة داخل السطح وطوق مزخرف عند الحافة الخارجية
-  const black = std({ color: '#050403', roughness: 1 }), ring = std({ color: style === 'marble' ? '#c8a45c' : look.rim, roughness: style === 'marble' ? 0.28 : 0.5, metalness: style === 'marble' ? 0.8 : 0.15 });
+  const black = std({ color: '#050403', roughness: 1 }), ring = std({ color: style === 'marble' || style === 'ceramic' ? '#b08d57' : look.rim, roughness: style === 'marble' ? 0.28 : style === 'ceramic' ? 0.3 : 0.5, metalness: style === 'marble' || style === 'ceramic' ? 0.85 : 0.15 });
   for (const p of pocketsOn ? T.pockets : []) {
-    const hole = new THREE.Mesh(new THREE.CircleGeometry(p.r * 1.02, 36), black); hole.rotation.x = -Math.PI / 2; hole.position.set(p.x, 0.05, p.y); scene.add(hole);
-    const rim = new THREE.Mesh(new THREE.TorusGeometry(p.r * 1.04, R * 0.09, 8, 40), ring); rim.rotation.x = Math.PI / 2; rim.position.set(p.x, 0.12, p.y); scene.add(rim);
+    const hole = new THREE.Mesh(new THREE.CircleGeometry(p.r * 1.02, 36), black); hole.rotation.x = -Math.PI / 2; hole.position.set(p.x, style === 'ceramic' ? -th * 0.3 : 0.05, p.y); scene.add(hole);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(p.r * 1.04, style === 'ceramic' ? R * 0.16 : R * 0.09, 10, 44), ring); rim.rotation.x = Math.PI / 2; rim.position.set(p.x, 0.12, p.y); rim.castShadow = true; scene.add(rim);
     if (style === 'marble') for (let i = 0; i < 20; i++) { const an = (i / 20) * Math.PI * 2, d2 = p.r * 1.42; const dot = new THREE.Mesh(new THREE.CircleGeometry(R * 0.075, 8), ring); dot.rotation.x = -Math.PI / 2; dot.position.set(p.x + Math.cos(an) * d2, 0.11, p.y + Math.sin(an) * d2); scene.add(dot); }
     // جيب جلدي خارج الإطار
-    const cup = new THREE.Mesh(new THREE.CylinderGeometry(p.r * 0.95, p.r * 0.75, th * 0.8, 28, 1, true), std({ color: '#0b0806', roughness: 0.7, side: THREE.BackSide }));
-    cup.position.set(p.x, -th * 0.1, p.y); scene.add(cup);
+    const cup = new THREE.Mesh(new THREE.CylinderGeometry(p.r * 0.98, p.r * 0.78, style === 'ceramic' ? th * 1.0 : th * 0.8, 28, 1, true), std({ color: '#0b0806', roughness: 0.7, side: THREE.BackSide }));
+    cup.position.set(p.x, style === 'ceramic' ? -th * 0.35 : -th * 0.1, p.y); scene.add(cup);
   }
   // جسم اللوح والأرجل أو المنضدة
   scene.add(box(W + rail * 1.7, R * 0.5, H + rail * 1.7, fm, 0, -R * 0.3, 0));
   if (style === 'carpet') {
     const rug = new THREE.Mesh(new THREE.PlaneGeometry(W * 1.7, H * 1.9), std({ map: tex(512, 512, (g, w, h) => carpet(g, w, h, '#2a1a14', look.ink, '#4a2a20')), roughness: 1 }));
     rug.rotation.x = -Math.PI / 2; rug.position.y = -R * 0.6; rug.receiveShadow = true; scene.add(rug);
+  } else if (style === 'ceramic') {
+    const legM = std({ color: '#4a2412', roughness: 0.5 }), legH = H * 0.5 - R * 0.2;
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) scene.add(box(R * 3.4, legH, R * 3.4, legM, sx * (W / 2 - R * 1.9), -R * 0.55 - legH / 2, sz * (H / 2 - R * 1.9)));
   } else {
     const stand = std({ map: tex(256, 256, (g, w, h) => (style === 'marble' ? marble(g, w, h, '#cfc8ba', '#9a917f', 4) : wood(g, w, h, '#3a2414', 3, 60))), roughness: 0.6 });
     scene.add(box(W + rail * 1.2, H * 0.5, H + rail * 1.2, stand, 0, -H * 0.25 - R * 0.5, 0));

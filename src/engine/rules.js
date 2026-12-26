@@ -136,6 +136,14 @@ export const sideOf = (m, p = m.turn) => (m.players.length === 4 ? [0, 2, 1, 3][
 export function spotFree(m, x, y, r) {
   const T = tableOf(m);
   if (T.giant && T.pockets.some((p) => Math.hypot(p.x - x, p.y - y) < p.r + r)) return false;
+  /* مضرب رويال الحلقي: الموضع صالح إذا لم يقطع أي قرص شريط الحلقة — قرص داخل الفتحة (d <= Ri-r) أو خارجها كلياً (d >= Ro+r)
+     لا يتعارض مع الحلقة، بخلاف القرص المصمت الذي يحتاج d >= strikerR+r من المركز */
+  if (T.ring && m.royalOpts?.annulus !== false && r >= T.strikerR - 1e-9)
+    return m.balls.every((b) => {
+      if (!b.on || b.kind === 's' || b.kind === 'cue') return true;
+      const d = Math.hypot(b.x - x, b.y - y);
+      return d <= T.ring.ri - b.r || d >= T.ring.ro + b.r;
+    });
   return m.balls.every((b) => !b.on || b.kind === 's' || b.kind === 'cue' || Math.hypot(b.x - x, b.y - y) >= b.r + r);
 }
 /* أقرب موضع خالٍ على خط الرمي إلى t؛ يعيد t نفسه إن كان خالياً، وإلا يبحث على الجانبين ثم على طول الخط كله */
