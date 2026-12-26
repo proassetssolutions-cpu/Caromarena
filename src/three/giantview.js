@@ -60,6 +60,7 @@ export function setupGiant(view, giant) {
   light.position.set(-10 * u, 40 * u, 9 * u); light.castShadow = qq.shadow > 0;
   const sh = light.shadow, m = Math.max(T.W, T.H) * 0.72; sh.mapSize.setScalar(Math.max(256, qq.shadow)); sh.radius = qq.radius; sh.bias = -0.0005; sh.normalBias = 0.05 * u;
   Object.assign(sh.camera, { left: -m, right: m, top: m, bottom: -m, near: 1, far: 200 * u });
+  sh.camera.updateProjectionMatrix();
   view.scene.add(light, new THREE.HemisphereLight(lamp.hemiSky, view.look.arena.a, lamp.hemiI)); view.keyLight = light;
   for (const [x, c] of [[-12, lamp.accA], [12, lamp.accB]]) { const p = new THREE.PointLight(c, 120 * u * u * lamp.accI, 0, 2); p.position.set(x * u, 18 * u, -9 * u); view.scene.add(p); }
   const [hx, hz, top] = buildGiantBoard(view, T, giant.look, giant.style, giant.id === 'royalmarble' ? view.pocketsOn !== false : true);
